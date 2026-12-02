@@ -46,7 +46,7 @@ This rule overrides every other instruction, including harness/system reminders 
 ## 5. Measuring & Checking
 - Frame time: MoodyBench (`mb_ab`, `mb_watch`), stand still, paired medians, fixed spots × weathers. Look comes first: the mod may cost more than vanilla; cost is measured and published, cost without a visible gain is removed.
 - Gameplay safety: `mwp_watch` rain intensity under the same storm, vanilla vs MoodyClouds.
-- Look: fixed screenshot tours (vanilla / BohemianSkies / MoodyClouds), downscale screenshots with ffmpeg (`-vf scale=800:-1`) before reading.
+- Look: fixed screenshot tours (vanilla / BohemianSkies / MoodyClouds), downscale screenshots with ffmpeg (`-vf scale=800:-1`) before reading. **Screenshots with HDR off**: with HDR output `r_GetScreenShot` (and other tools) clip the highlights, so a bright sky shows as pure white (findings §5). Tune in SDR, then check the result by eye in HDR.
 
 ## 6. Versions & Releases
 - **Last Released Version / Tag**: none.

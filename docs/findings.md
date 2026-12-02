@@ -75,7 +75,7 @@ What this means for the plan:
 
 ## 5. First split-screen A/B (`MC_DEBUG_VIEW 4`, 2026-12-02, day 51)
 Left half vanilla density, right half MoodyClouds, same frame. Open field, looking at the horizon.
-- `cloudy_no_rain` 11.85 h, `semicloudy_clear` 11.97 h: **sky and fields blown out white in both halves**, no cloud visible. Not caused by MoodyClouds: screenshots from 2026-12-01 23:31 (before MoodyClouds, BohemianSkies installed) show the same white sky and burnt highlights. Suspects: HDR output captured as SDR by `r_GetScreenShot`, or the grading after the ERVWHDO removal. To check in game: does the sky look white on screen too?
+- `cloudy_no_rain` 11.85 h, `semicloudy_clear` 11.97 h: **sky and fields blown out white in both halves**, no cloud visible. Not caused by MoodyClouds: screenshots from 2026-12-01 23:31 (before MoodyClouds, BohemianSkies installed) show the same white sky and burnt highlights. Suspects: HDR output captured as SDR by `r_GetScreenShot`, or the grading after the ERVWHDO removal. User: likely an HDR quirk (HDR on, screenshot tools clip it); look-tuning screenshots are taken with HDR off from now on.
 - `foggy_storm` 12.31 h and a series 16.8–17.3 h: vanilla = a dark, smooth, flat deck; MoodyClouds = visible bodies and billows (the shape works), but **clearly lighter and thinner** than vanilla. Cause: the erosion leaves about half the vanilla mean density, so less self-shadowing. → `MC_DENSITY` 1 → 2, new `MC_STORM_DENSITY` 1.5 for tower layers.
 
 ## 6. Lightning (2026-12-02, offline)
