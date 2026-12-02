@@ -66,7 +66,7 @@ Non-goals: changing which weather happens (MoodyWeather), colour grading (MoodyL
 Run with the MoodyLab tools; results go into `docs/findings.md` with numbers.
 Status (2026-12-02): **S3 ✅** only the monolithic kernel runs (findings §1). **S2 dropped**: a real cfxb builds in ~10 s (findings §2). S5 first two points ✅ (findings §3), full tour pending. S6 in progress (findings §4: one path-bound volume compiles, two collide). S1, S4, S7 open.
 
-Phase 2 status: first shape build (`MC_SHAPE 1`, own 128³ noise volume, billow + detail erosion, flat bases, rounded heads, storm towers with anvils, detail LOD by distance) installed for the first in-game look; `MC_SHAPE 0` = vanilla density for A/B.
+Phase 2 status (2026-12-02): coverage matches vanilla per weather after three split-screen rounds (findings §5); shapes approved by the user ("sieht jetzt schon echt geil aus"). Still open in Phase 2: detail visibility at 1/3 resolution, wind shear, drift-in check. Earlier: first shape build (`MC_SHAPE 1`, own 128³ noise volume, billow + detail erosion, flat bases, rounded heads, storm towers with anvils, detail LOD by distance) installed for the first in-game look; `MC_SHAPE 0` = vanilla density for A/B.
 
 - **S1 Adaptive A/B (optional, no longer a gate).** Install `Shaders_BohemianSkies.switch.pak` (or re-target to vanilla first, see Phase 1), stand still at 3 spots (open field, forest edge, village) × 3 weathers (fair, cloudy, storm), `mb_start 8 6`. Record paired median deltas. Also `mb_ab r_VolumetricClouds 0 1` to get the total cloud cost at the user's settings.
   - Gain ≥ 10 % of the cloud cost without visible artefacts in debug tint → adaptive goes into MoodyClouds (Phase 4) and pays for richer lighting. Otherwise drop it.

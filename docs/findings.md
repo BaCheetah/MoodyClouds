@@ -85,6 +85,11 @@ User: "sieht jetzt schon echt geil aus".
 - `foggy_storm`: darkness now matches vanilla; MoodyClouds shows more structure (lighter billows and a tower mass near the horizon) where vanilla is uniform.
 - → `MC_COVERAGE_GAIN` 1.5 (envelope widened before the erosion), `MC_COVERAGE_BIAS` 0.05 → 0.12, `MC_SHAPE_EROSION` 0.8 → 0.7. Goal: about vanilla's cloud amount per weather, with our shapes.
 
+### 5c. Third A/B (`MC_COVERAGE_GAIN 1.5`, `MC_COVERAGE_BIAS 0.12`, `MC_SHAPE_EROSION 0.7`, day 51 11.5 h)
+- `cloudy_no_rain`: cloud amount now close to vanilla. MoodyClouds: a broken deck with distinct white cumulus heads and a few blue gaps; vanilla: a softer, flatter sheet.
+- `semicloudy_clear`: a cumulus field along the horizon and large single clouds, about vanilla's amount.
+- → Coverage settled for now. Open for Phase 3: the bodies are lit fairly flat (bright white puffs, little light/shadow variation across a cloud, no silver lining); the fine detail barely shows at the 1/3-resolution cloud image.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.
