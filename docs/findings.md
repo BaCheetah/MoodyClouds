@@ -78,6 +78,13 @@ Left half vanilla density, right half MoodyClouds, same frame. Open field, looki
 - `cloudy_no_rain` 11.85 h, `semicloudy_clear` 11.97 h: **sky and fields blown out white in both halves**, no cloud visible. Not caused by MoodyClouds: screenshots from 2026-12-01 23:31 (before MoodyClouds, BohemianSkies installed) show the same white sky and burnt highlights. Suspects: HDR output captured as SDR by `r_GetScreenShot`, or the grading after the ERVWHDO removal. User: likely an HDR quirk (HDR on, screenshot tools clip it); look-tuning screenshots are taken with HDR off from now on.
 - `foggy_storm` 12.31 h and a series 16.8–17.3 h: vanilla = a dark, smooth, flat deck; MoodyClouds = visible bodies and billows (the shape works), but **clearly lighter and thinner** than vanilla. Cause: the erosion leaves about half the vanilla mean density, so less self-shadowing. → `MC_DENSITY` 1 → 2, new `MC_STORM_DENSITY` 1.5 for tower layers.
 
+### 5b. Second A/B, HDR off (`MC_DENSITY 2`, `MC_STORM_DENSITY 1.5`, day 51 11.6–14.4 h)
+User: "sieht jetzt schon echt geil aus".
+- `cloudy_no_rain`: vanilla = soft grey sheet with faint lumps; MoodyClouds = defined cumulus with crisp, bright, billowed tops and shaded bases, depth towards the horizon. But **less coverage**: blue gaps where vanilla is closed.
+- `semicloudy_clear`: vanilla = several fair-weather cumulus; MoodyClouds = **nearly empty sky** (a few small clouds near the horizon). Small clouds are mostly vanilla edge band (envelope < 1), which the erosion removes.
+- `foggy_storm`: darkness now matches vanilla; MoodyClouds shows more structure (lighter billows and a tower mass near the horizon) where vanilla is uniform.
+- → `MC_COVERAGE_GAIN` 1.5 (envelope widened before the erosion), `MC_COVERAGE_BIAS` 0.05 → 0.12, `MC_SHAPE_EROSION` 0.8 → 0.7. Goal: about vanilla's cloud amount per weather, with our shapes.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.
