@@ -70,5 +70,8 @@ What this means for the plan:
 - Other users of `noise3d.dds`: `DeferredSnow.cfx` (frost variation, `.w`) and `TemplBeamProc.cfx` via `NOISE_3D_MAP` (`.a`). All read only alpha.
 - → MoodyClouds ships its own `EngineAssets/Textures/noise3d.dds` (our engine pak overrides `Engine.pak`): 128³ A8R8G8B8, our noise in RGB, the **user's vanilla alpha** (read from `Engine.pak` at build time, trilinearly upsampled 64³ → 128³; box-down comparison to vanilla: mean abs diff 0.0024, correlation 0.9994) in A. Vanilla users of the texture see the same noise. Check: `MC_DEBUG_VIEW 3` shows R / G / B / A slices of t6 (RGB black = our file not loaded).
 
+- **In game ✅** (2026-12-02, `MC_DEBUG_VIEW 3`): all four channels of t6 show (R billows, G cells, B fine cells, A vanilla noise). Our `noise3d.dds` is loaded and the shape code samples it.
+- First look at the shape (`cloudy_no_rain`, `semicloudy_clear`, `foggy_storm` at ~13 h, looking up): not judgeable. The sky looking up was blown out white in both dry weathers (also in the earlier vanilla shots), the storm base seen from below is a smooth grey. → `MC_DEBUG_VIEW 4`: split screen, left half vanilla density, right half MoodyClouds, for A/B in one frame.
+
 ## 5. Open
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.

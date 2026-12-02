@@ -9,7 +9,8 @@
    "ctx": "00b665d61ff12bd3",
    "insert": [
     "// MoodyClouds: tuning begin",
-    "// dev view: 0 = off (release), 1 = shader inputs as numbers (top left), 2 = red tint (pak check), 3 = noise volume R G B A slices (top left)",
+    "// dev view: 0 = off (release), 1 = shader inputs as numbers (top left), 2 = red tint (pak check), 3 = noise volume R G B A slices (top left),",
+    "// 4 = split screen: left half vanilla density, right half MoodyClouds (same frame, same light)",
     "#define MC_DEBUG_VIEW         0",
     "// MoodyClouds: brightness of the dev view numbers (x sky light; lower if they bloom)",
     "#define MC_DEBUG_BRIGHT       0.25",
@@ -57,7 +58,9 @@
    "ctx": "888bfb45c9c02706",
    "insert": [
     "// MoodyClouds: view distance of the current sample (detail LOD); set by the view raymarch, 0 elsewhere (full detail)",
-    "static float g_McDist = 0.0f;"
+    "static float g_McDist = 0.0f;",
+    "// MoodyClouds: dev split screen (MC_DEBUG_VIEW 4): true = this pixel uses the vanilla density",
+    "static bool g_McVanilla = false;"
    ]
   },
   {
@@ -148,6 +151,8 @@
     "float GetCloudDensity(in float3 posWS, CloudGenParam param)",
     "{",
     "#if MC_SHAPE",
+    "\t[branch] if (g_McVanilla)",
+    "\t\treturn GetCloudDensityVanilla(posWS, param);",
     "\treturn McCloudDensity(posWS, param);",
     "#else",
     "\treturn GetCloudDensityVanilla(posWS, param);",
@@ -251,6 +256,15 @@
    ]
   },
   {
+   "at": 1033,
+   "remove": 0,
+   "ctx": "4d627e7238908cc6",
+   "insert": [
+    "\t// MoodyClouds: dev split screen, left half vanilla",
+    "\tg_McVanilla = MC_DEBUG_VIEW > 3.5f && float(DispatchThreadID.x) < vc.screenSize.x * 0.5f;"
+   ]
+  },
+  {
    "at": 1335,
    "remove": 0,
    "ctx": "0447b46cc57b28ce",
@@ -270,7 +284,17 @@
     "\t{",
     "\t\tconst float3 dbgLW = float3(0.2126f, 0.7152f, 0.0722f);",
     "\t\tconst float dbgBright = MC_DEBUG_BRIGHT * max(dot(vc.skylightRayleighInScatter.xyz, dbgLW), 1e-4f);",
-    "\t\tif (MC_DEBUG_VIEW > 2.5f)",
+    "\t\tif (MC_DEBUG_VIEW > 3.5f)",
+    "\t\t{",
+    "\t\t\tif (abs(float(DispatchThreadID.x) - screenSize.x * 0.5f) < 1.0f)",
+    "\t\t\t{",
+    "\t\t\t\tinscatter.xyz = float3(1.0f, 0.1f, 0.05f) * dbgBright;",
+    "\t\t\t\treversedAlpha = 0.0f;",
+    "\t\t\t\tcloudMinDepthColorOutput[ DispatchThreadID.xy ] = float4(inscatter.xyz, 0.0f);",
+    "\t\t\t\tcloudDepthOutput[ DispatchThreadID.xy ] = 2.0f * nearPlane * reciprocalFarClipDist;",
+    "\t\t\t}",
+    "\t\t}",
+    "\t\telse if (MC_DEBUG_VIEW > 2.5f)",
     "\t\t{",
     "\t\t\t// R / G / B / A slices of the cloud noise volume (t6) in the top left: RGB black = our noise3d.dds not loaded",
     "\t\t\tconst int2 px = int2(DispatchThreadID.xy) - int2(8, 8);",
