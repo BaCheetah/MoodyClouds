@@ -11,7 +11,7 @@ MoodyClouds will rework the game's volumetric cloud shader (`Clouds.cfx`):
 - **Cloud types that follow the weather**: low decks on grey days, cumulus on fair days, towering storm cells with anvils.
 - **Light that glows**: silver linings against the sun, light scattered deep into the cloud, warm undersides at sunset, moonlit clouds at night.
 - **High layers**: cirrus streaks and altocumulus fields above the main clouds.
-- **No extra cost**: the target is the same frame time as vanilla at the same graphics settings. Your quality settings stay yours.
+- **Beauty first**: MoodyClouds spends more GPU time than vanilla where it shows. The cost will be measured and listed here. Your quality settings stay yours: the mod never changes them.
 
 Part of the Moody suite, best together with:
 - [MoodyWeather](https://github.com/BaCheetah/MoodyWeather): a weather director with believable weather changes.

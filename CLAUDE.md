@@ -22,18 +22,23 @@
 - KCD2 loads engine paks listed in `Data\pak.cfg` (pak root `engine\`); a pak listed after `engine\shadersbin.pak` overrides `Engine.pak` / `Shaders.pak` / `ShadersBin.pak` entries. `Mods\` paks cannot override engine files → install = `Engine\MoodyClouds.pak` + one line `engine\MoodyClouds.pak` in `pak.cfg` (manual; no .bat/.ps1 in the zip).
 - Pak contents: `Shaders/HWScripts/CryFX/Clouds.cfx` (patched) + `Shaders/Cache/D3D12/clouds.cfxb` (ShaderCacheGen, 16 `clouds@` shader list entries) + own noise textures under `EngineAssets/Textures/moodyclouds_*`.
 - **BohemianSkies overrides the same file**: the two are mutually exclusive (only one `pak.cfg` line).
-- **Gameplay coupling**: `DensityReadbackCS` reads the injected cloud density back to the CPU, and engine rain follows the cloud field over the player (MoodyWeather findings §11). The macro density in the inject path stays vanilla-compatible; erosion and detail are visual only (until spike S4 says otherwise).
+- **Only the monolithic kernel renders** (`RenderCloud_Monolithic`, then `ReprojectClouds` + `CloudsBlend`); `RenderCloudCS` and `InjectCloudDensityAndShadowCS` never run (findings §1). Look changes go there.
+- **Gameplay coupling**: engine rain follows the cloud field over the player (MoodyWeather findings §11). Since the inject pass never runs, this most likely comes from CPU-side data, not from shader density; confirm with S4 before relying on it.
 - **Quality cvars belong to the user** (`r_VolumetricClouds`, `r_VolumetricCloudsRaymarchStepNum`, `r_VolumetricCloudsShadowResolution`, volumetric effects menu): never written. The prototype's mode switch via `r_VolumetricCloudsRaymarchStepNum % 4` is dev-only and never ships.
 - Known pipeline pitfalls (from MoodyRain): the game showed no runtime compile for `PostEffectsGame` (BohemianSkies' 16-byte stub binaries suggest it may for `Clouds`: spike S2); ShaderCacheGen crashes on `#define NAME value // comment` (comments on their own line); dxc builds with `-Werror`; errors still produce a cfxb, so the build scans the log.
 
-## 4. Build Pipeline (to be built in Phase 1)
-- `tools/make_patch.py` (multi-hunk, SHA-256 pinned), `tools/build.py` (release pak + zip), `tools/build_dev.py` (dev pak with `MoodyCloudsTuning.cfi` + its `.cfib`), `tools/tuner.py` (sliders for every `MC_*` value), `tools/make_noise.py` (own noise textures). Templates: MoodyRain `tools/`.
-- All look values are `#define MC_*` lines in the block `// MoodyClouds: tuning begin` … `// MoodyClouds: tuning end`; comments in new shader lines start with `MoodyClouds:`. `MC_DEBUG_VIEW` is dev-only (always 0 in the release).
-- `<game>` = KCD2 game folder, `<KCD2Mod>` = KCD2 Mod Tools folder (with game paks linked via `WorkspaceSetup.exe`); local paths in `CLAUDE.local.md`. Close the game before installing (paks are locked).
+## 4. Build Pipeline
+- `<game>` = KCD2 game folder, `<KCD2Mod>` = KCD2 Mod Tools folder (with game paks linked via `WorkspaceSetup.exe`); every tool takes `--game` / `--modtools` or the environment variables `KCD2_GAME` / `KCD2_MODTOOLS`. Local paths in `CLAUDE.local.md`. Close the game before installing (paks are locked; the tools refuse while `KingdomCome.exe` runs).
+- **Shader source**: `work/Clouds.cfx` = the full modded shader (gitignored, never committed). Edit it, then `python -I tools/make_patch.py` writes `src/shader/Clouds.patch.json` (multi-hunk: vanilla line index + context hash per hunk, whole file SHA-256 pinned, only MoodyClouds lines stored). After a fresh clone: `build.apply_patch` on the vanilla file recreates `work/Clouds.cfx`.
+- `python -I tools/build.py [--from-work]`: release pak `dist\package\Engine\MoodyClouds.pak` + `dist\MoodyClouds-<VERSION>.zip`; refuses `MC_DEBUG_VIEW` ≠ 0. ShaderCacheGen compiles the 16 `clouds@` combinations in ~10 s; the mod tools' `Clouds.cfx` and `system.cfg` are restored after every compile.
+- `python -I tools/build_dev.py [--from-work] [--reset] [--set MC_X=v ...]`: dev pak (cfx + `MoodyCloudsTuning.cfi` + cfxb + `moodycloudstuning.cfib`, without the cfib the shader fails), installs it into `<game>\Engine`, keeps the loose `<game>\Engine\Shaders\HWScripts\CryFX\MoodyCloudsTuning.cfi` (merged with the current block), clears the `clouds@*` binaries from the user shader cache. `--adopt <cfi>` copies tuned values back into `work/Clouds.cfx` (`MC_DEBUG_VIEW` excluded).
+- `python -I tools/pakcfg.py status|moodyclouds|bohemian|vanilla`: which cloud pak `pak.cfg` loads (the other line is commented out with `- (off) `).
+- All look values are `#define MC_*` lines in the block `// MoodyClouds: tuning begin` … `// MoodyClouds: tuning end` (no trailing comments on define lines); comments in new shader lines start with `MoodyClouds:`. `MC_DEBUG_VIEW`: 1 = shader inputs as a number table in the top left of the cloud image (rows documented above `McDbgTable`), 2 = red tint (is the pak active?).
+- Planned: `tools/tuner.py` (sliders, from MoodyRain), `tools/make_noise.py` (own noise textures).
 - After a game patch: the build reports a SHA-256 mismatch; extract the new vanilla `Clouds.cfx` from `Engine\Shaders.pak`, re-apply, regenerate the patch.
 
 ## 5. Measuring & Checking
-- Frame time: MoodyBench (`mb_ab`, `mb_watch`), stand still, paired medians, fixed spots × weathers. Budget: ≤ vanilla at the same cvars.
+- Frame time: MoodyBench (`mb_ab`, `mb_watch`), stand still, paired medians, fixed spots × weathers. Look comes first: the mod may cost more than vanilla; cost is measured and published, cost without a visible gain is removed.
 - Gameplay safety: `mwp_watch` rain intensity under the same storm, vanilla vs MoodyClouds.
 - Look: fixed screenshot tours (vanilla / BohemianSkies / MoodyClouds), downscale screenshots with ffmpeg (`-vf scale=800:-1`) before reading.
 

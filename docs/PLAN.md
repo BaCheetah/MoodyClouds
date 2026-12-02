@@ -2,7 +2,7 @@
 
 Volumetric cloud overhaul for *Kingdom Come: Deliverance II* (PC, CryEngine / D3D12): a reworked `Clouds.cfx` shipped as an engine pak, part of the Moody suite next to **MoodyRain** (rain shader), **MoodyWeather** (weather director) and **MoodyLab** (probe + MoodyBench).
 
-Goal in one line: **clouds that read as real weather** — crisp, sunlit cumulus on fair days, a heavy low deck on grey days, dark towering storm cells that the director's `brewing → storm → passing` chain can be seen arriving and leaving — **at no more frame time than vanilla at the same graphics settings**.
+Goal in one line: **the most beautiful clouds KCD2 has seen** — crisp, sunlit cumulus on fair days, a heavy low deck on grey days, dark towering storm cells that the director's `brewing → storm → passing` chain can be seen arriving and leaving. **Look comes first; the mod may cost frame time** (decision 2026-12-02). Performance work only keeps the cost reasonable and the image stable, it does not gate features.
 
 Sources used for this plan: MoodyRain `CLAUDE.md` + `CHANGELOG.md`, MoodyWeather `CLAUDE.md`, `docs/PLAN.md`, `docs/findings-phase0.md` (§ numbers below refer to it), MoodyLab `CLAUDE.md` / `README.md`, the local prototype `<game>\MoodyClouds_proto\` and the vanilla `Clouds.cfx` from the KCD2 Mod Tools.
 
@@ -34,7 +34,8 @@ Sources used for this plan: MoodyRain `CLAUDE.md` + `CHANGELOG.md`, MoodyWeather
 
 ### 1.4 Performance baseline (prototype, local)
 - Local install runs BohemianSkies at 96 steps, `ShadowResolution 64`, volumetric effects 1/2 res. `MoodyBench` watch lines on the test spot: **19.5 ms → 35 ms** frame time with clouds in view (pitch ≈ 0, dawn, rain 0.14).
-- Prototype `make_adaptive.py`: coarse-to-fine raymarch in the monolithic kernel (16×16 blocks, 4× → 2× → full res where neighbours differ in alpha / luminance / depth), runtime switch through `r_VolumetricCloudsRaymarchStepNum % 4`. Built on the BohemianSkies file. **No A/B result was logged yet** (`mb_start` never produced a `RESULT` line). The repo was supposed to exist only "if the FPS gain is proven" → S1 closes that.
+- Prototype `make_adaptive.py`: coarse-to-fine raymarch in the monolithic kernel (16×16 blocks, 4× → 2× → full res where neighbours differ in alpha / luminance / depth), runtime switch through `r_VolumetricCloudsRaymarchStepNum % 4`. Built on the BohemianSkies file. **No A/B result was logged yet** (`mb_start` never produced a `RESULT` line).
+- History: the performance track started because ERVWHDO forced `r_VolumetricCloudsRaymarchStepNum 256` on every load (MoodyWeather `CLAUDE.md` §3.2). With ERVWHDO gone, the repo no longer waits for a proven FPS gain: MoodyClouds is a **look mod**. The adaptive kernel stays an option to buy back cost for more expensive lighting.
 - BohemianSkies is the visual bar the user already plays with (shape/detail erosion, AO, alto + cirrus, history clip, sharp upscale). It is third-party: **reference for the look only, nothing of its code, defines or its noise texture is reused** (suite copyright rule). MoodyClouds is written on vanilla, and the adaptive kernel (our own code) is re-targeted to vanilla.
 
 ---
@@ -61,11 +62,12 @@ Non-goals: changing which weather happens (MoodyWeather), colour grading (MoodyL
 
 ## 3. Phases
 
-### Phase 0 — Spikes (gate the repo)
+### Phase 0 — Spikes
 Run with the MoodyLab tools; results go into `docs/findings.md` with numbers.
+Status (2026-12-02): **S3 ✅** only the monolithic kernel runs (findings §1). **S2 dropped**: a real cfxb builds in ~10 s (findings §2). S5 dev view built (`MC_DEBUG_VIEW 1`), tour pending. S1, S4, S6, S7 open.
 
-- **S1 Adaptive A/B (decides the performance track).** Install `Shaders_BohemianSkies.switch.pak` (or re-target to vanilla first, see Phase 1), stand still at 3 spots (open field, forest edge, village) × 3 weathers (fair, cloudy, storm), `mb_start 8 6`. Record paired median deltas. Also `mb_ab r_VolumetricClouds 0 1` to get the total cloud cost at the user's settings.
-  - Gain ≥ 10 % of the cloud cost without visible artefacts in debug tint → adaptive goes into MoodyClouds (Phase 4). Otherwise drop it and keep the budget work to step count / LOD.
+- **S1 Adaptive A/B (optional, no longer a gate).** Install `Shaders_BohemianSkies.switch.pak` (or re-target to vanilla first, see Phase 1), stand still at 3 spots (open field, forest edge, village) × 3 weathers (fair, cloudy, storm), `mb_start 8 6`. Record paired median deltas. Also `mb_ab r_VolumetricClouds 0 1` to get the total cloud cost at the user's settings.
+  - Gain ≥ 10 % of the cloud cost without visible artefacts in debug tint → adaptive goes into MoodyClouds (Phase 4) and pays for richer lighting. Otherwise drop it.
 - **S2 Stub cfxb runtime compile.** Pak with patched `Clouds.cfx` + 16-byte stubs (as BohemianSkies does): does the game compile it into the user cache and use it? If yes, the dev loop is "edit cfx → repak → restart" without ShaderCacheGen; the release still ships a real cfxb (no first-start hitch). Check whether a loose `.cfi` include is then re-read on start (would make tuning instant).
 - **S3 Which path runs.** Debug tint per technique (monolithic vs froxel `RenderCloud`) at `r_VolumetricClouds` 1 and 2 and each volumetric-effects menu level. Every look change must land in the path(s) that actually run; if both run depending on settings, keep both in sync or route both through shared functions.
 - **S4 Density readback = gameplay.** Dev build that scales the *inject* density by 0.5 under `foggy_storm` + rebuild: does `GetRainIntensity()` (`mwp_watch`) or lightning change vs vanilla? Expected yes → confirms rule 1.2 (macro density untouched in the inject path).
@@ -108,7 +110,8 @@ Check: screenshot tour, fair / cloudy / overcast at noon, compared to vanilla an
 Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 
 ### Phase 4 — Performance and temporal stability
-- Budget: **≤ vanilla frame time** at the same cvars on the 9 S1 spots; hard ceiling + 10 % with every feature on. Measured with `mb_ab` (A = vanilla pak, B = MoodyClouds is not switchable at runtime → use a dev `MC_*` feature mask read from a spare cbuffer field only in dev builds, or compare paired runs across restarts with `mb_watch` at fixed spots).
+- Budget: **look first**. MoodyClouds may cost clearly more than vanilla; the numbers are measured and published in the README (cost per spot at the user's settings) so players can choose. Cost that buys nothing visible is removed.
+- The shader may spend more work internally (own step multipliers, light-march steps, detail octaves as `MC_*` values); it still never writes a quality cvar. Measured with `mb_ab` (A = vanilla pak, B = MoodyClouds is not switchable at runtime → use a dev `MC_*` feature mask read from a spare cbuffer field only in dev builds, or compare paired runs across restarts with `mb_watch` at fixed spots).
 - Levers: detail LOD by distance, early exit at transmittance < 0.01, step size growing with distance, empty-space skipping on the coverage map, light-march steps cut for far samples, adaptive coarse-to-fine (if S1 passed).
 - Step count follows the user's `r_VolumetricCloudsRaymarchStepNum` (quality cvar = user's choice); MoodyClouds only distributes those steps better. The prototype's `% 4` mode switch is dev-only and never in a release.
 - Temporal: blue-noise / interleaved jitter (vanilla already offers both), reprojection with neighbourhood clamping against ghosting on fast drift, sharper upscale on edges against the sky. Check: turning the camera fast, galloping, a time skip (ratio up to 101).
@@ -153,13 +156,13 @@ Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 |---|---|
 | Density changes alter gameplay rain / lightning | S4; macro density untouched in the inject path |
 | ShaderCacheGen turnaround too slow for look tuning | S2 (stub runtime compile), tuning `.cfi` include |
-| Cost above vanilla on mid GPUs | Phase 4 budget gate, LOD first, adaptive only if S1 proves it |
+| Cost too high on mid GPUs | Measured cost in the README, detail LOD by distance, adaptive kernel if S1 proves it |
 | Black / grey-flat storms (sky light 0 in rain) | Ambient floor from fog colours (Phase 3.5) |
 | Pops on director blends or rebuilds | Continuous type blending (no thresholds), tour through a full blend |
 | Two cloud paths (monolithic / froxel) | S3 decides; shared density / light functions |
 | Game patch changes `Clouds.cfx` | Per-hunk SHA check, documented re-apply |
 
 ## 6. Next steps
-1. S1 (adaptive A/B) and S3 (which path runs) — they decide scope.
-2. Phase 1 tooling skeleton (patch, build, dev build, tuner) on a no-op patch.
-3. S5 cbuffer table, then Phase 2.
+1. Phase 1 tooling skeleton (patch, build, dev build) on a no-op patch.
+2. S3 (which path runs) and S5 (cbuffer table) with the first debug build.
+3. Phase 2 shape, then Phase 3 light. S1 whenever cost becomes a question.
