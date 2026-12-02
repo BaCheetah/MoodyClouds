@@ -14,5 +14,52 @@ Numbers refer to the KCD2 Steam version (game 1.5.x), vanilla `Clouds.cfx` SHA-2
 - The game keeps compiled per-technique binaries of the clouds shader in the user cache; `build_dev.py` and `pakcfg.py` remove the `clouds@*` entries so a new build is never shadowed by an old one. (BohemianSkies ships 16-byte stub binaries for the same purpose; vanilla's own `ShaderCache.pak` uses 16-byte stubs for combinations it does not ship.)
 - `pak.cfg` treats lines starting with `-` as comments: `pakcfg.py` switches between MoodyClouds and BohemianSkies by commenting a line out (`- (off) engine\…`).
 
-## 3. Open
-- S1 adaptive A/B, S2 (not needed any more: real cfxb builds in 10 s), S4 rain under storms, S5 the cbuffer table (dev view 1 is built, needs the screenshot tour), S6 own 3D textures by path, S7 time source.
+## 3. Shader inputs per weather (S5, first two points) (2026-12-02)
+`MC_DEBUG_VIEW 1`, `MC_DEBUG_BRIGHT 0.25` (readable; at 4.0 the table bloomed away and 1-px glyphs smeared in the upscale). Day 52, kutnohorsko, 2560×1440, volumetric effects at the user's setting, `user.cfg` 96 steps.
+- **A** = `cloudy_no_rain` (set with rebuild) at 16.74 h, rain 0. **B** = `foggy_storm` (set with rebuild at 16.84 h), shot at 19.93 h (dusk), rain 0.87. B mixes weather and time of day; the full tour (every group × 07 / 12 / 19 / 23 h) is still open.
+
+| row | value | A cloudy 16.7 h | B storm 19.9 h |
+|---|---|---|---|
+| 0 | cloud base altitude (km) | 3.566 | **0.500** |
+| 0 | layer thickness (km) | 3.567 | **4.000** |
+| 0 | global cloudiness | 0.406 | 0.760 |
+| 0 | upsampling scale (`cloudGenParams.w`) | 0 | 0 |
+| 1 | sun colour luminance (log2) | 6.038 (2.59) | 0.121 (-3.05) |
+| 1 | sky light luminance (log2) | 0.465 (-1.11) | 0.141 (-2.83) |
+| 2 | sky lighting factor | 7.853 | **0.000** |
+| 2 | sun single scatter | 8.0 | 0.05 |
+| 2 | sun low order | 3.85 | 3.0 |
+| 2 | sun low-order anisotropy g | 0.192 | 0.8 |
+| 3 | sun high order | 0.6 | 0.893 |
+| 3 | multi-scatter attenuation | 1.0 | 1.0 |
+| 3 | multi-scatter preservation | 0.406 | 0.2 |
+| 3 | ground lighting factor | 5.156 | 7.713 |
+| 4 | scatter / extinction coefficient | 0.707 / 0.714 | same |
+| 4 | powder factor | 4.0 | 0.5 |
+| 4 | shading LOD threshold | 0.7 | 0.7 |
+| 5 | shape noise intensity / softness | 0.526 / 0.089 | 0.9 / 0.1 |
+| 5 | base/height ratio | 0.046 | 0.5 |
+| 5 | density scale | 0.04 | 0.04 |
+| 6 | max view distance / max march distance (km) | 190 / 20 | same |
+| 6 | max step num | 96 (= `r_VolumetricCloudsRaymarchStepNum`) | 96 |
+| 6 | horizon height | ≥ 1000 in magnitude (dashes) | same |
+| 7 | sun direction | (-0.577, 0.526, 0.624) | (-0.193, 0.969, 0.155) |
+| 7 | camera height (km) | 0.095 | 0.095 |
+| 8 | cloud anim offset x / y (km), z, w | 3.017 / 2.215, 0, 0 | 3.095 / 2.232, 0, 0 |
+| 9 | `vfTimeParams` | 646.7, 323.3, 161.7, 80.8 | 988.3, 494.1, 247.1, 123.5 |
+| 10 | noise frame count (1024 cycle), jitter offset | 541, 0.720 | 388, 0.244 |
+| 10 | density remap min / max | 0 / 1 | 0 / 1 |
+| 11 | fog scattering colour luminance | 0.195 | 0.003 |
+| 11 | fog colour-gradient base luminance | 0 | 0 |
+| 11 | cloud image size | **854 × 480** | same |
+
+What this means for the plan:
+- **The cloud image is 1/3 of the screen** (854×480 at 2560×1440) and upscaled. Fine detail must survive the upscale and the temporal blend: detail scale is chosen per output pixel, edges need the sharp upscale (Phase 4), and dev-view glyphs need ≥ 3 px strokes.
+- **Storm sky lighting factor is 0** (and sun single scatter 0.05, fog scattering colour ~0): with vanilla lighting the storm clouds get only ground light and high-order sun. This is the cause of the black patches BohemianSkies had to patch. MoodyClouds needs an ambient floor that does not come from the sky lighting factor (PLAN Phase 3.5); the fog colour is no help here (≈ 0 too).
+- **Storm geometry is already a tower**: base 500 m, 4 km thick, base/height ratio 0.5. The cumulonimbus / anvil look (L2) can key on thickness ≥ ~3 km + low base; the cloudy profile is a high, thin-based deck (base 3.6 km, base/height ratio 0.046).
+- Powder 4.0 vs 0.5 and anisotropy 0.19 vs 0.8 change a lot between profiles: our lighting should take these as inputs (or blend from them), so the TOD profiles keep their character.
+- `vfTimeParams.x` grows with time (×½, ×¼, ×⅛ in y/z/w); the two values 51 real seconds apart differ by 342, so it is not real seconds (a time skip may have happened in between). S7 still open.
+- The wind / anim offset is in metres (km shown), small motion between the shots.
+
+## 4. Open
+- S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 own 3D textures by path, S7 time source.
