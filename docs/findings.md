@@ -103,6 +103,21 @@ User: "sieht jetzt schon echt geil aus".
   - Fair weather: crisp cumulus with lit tops and shaded bases, no dark rims. Vanilla shows soft, blurry blobs.
   - User verdict: "pure Kunst am Gamehimmel". Phase 3 defaults settled for now.
 
+### 5e. Storm tour with the new light march (`mwp_hold foggy_storm 1`, day 51 18.5 h to day 52 ~6 h)
+- Evening storm (18.5–19.5 h): dark and closed like vanilla, with more structure. Where vanilla shows white-lit holes, ours shows lit holes with shaded billow walls.
+- Night storm (20–3 h): both halves equally dark. No light jump seen across dusk or night.
+- Possible lightning flash at about 3:30: only the right half lit up briefly, and it looked good (no shot). Hypothesis: the flash raises the sky light. Vanilla storms ignore sky light (factor 0), while our diffuse term with `MC_SKY_FLOOR` follows it. To check with a shot (S8).
+- Lightning in slow motion (phone video of the split screen, dawn storm):
+  - The engine bolt (a sprite, `FogPassWithLightning`) strikes on the right, and a white glow band sits in the fog along the horizon.
+  - During the flash the whole sky washes out to a flat lilac on both halves. Only on the right do cloud bases behind the bolt keep a little dark structure.
+  - The clouds are not lit from the bolt's position (the cloud shader gets no `LightningPos`), so a bright core inside the cloud near the strike is still S8 work.
+- Dawn storm (4–6 h): looking towards the sun, the right half was clearly brighter and warmer (beige-pink) than vanilla's blue-grey. Cause: the vanilla low-order sun lobe (storm anisotropy 0.8, strongly forward) lost its powder through `MC_POWDER_VIEW`. Fix: that lobe keeps the vanilla powder; only the single scattering and our octaves get the view-dependent powder.
+- Dawn storm after the fix (day 52 ~4–7 h, same spot): no pink glow left.
+  - The right half is as dark and grey as vanilla.
+  - Storm towers on the horizon stand as dark silhouettes against the pink dawn sky.
+  - Later the shelf-cloud edges and layered undersides show. Vanilla shows lone, bright white-lit blobs instead.
+  - → Phase 3 items 6 and 7 are done (no light jumps from dusk through night to dawn).
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.

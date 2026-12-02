@@ -85,6 +85,12 @@
     "// MoodyClouds: minimum sky lighting factor of the diffuse sky light (storm profiles set 0); cloudy weather sets about",
     "// 7.9. 1.5 washed storms out into flat pink at dawn (sky in-scatter colour), so keep it low",
     "#define MC_SKY_FLOOR          0.3",
+    "// MoodyClouds: sun light march: steps near the sample (vanilla: 6 over up to 4 km)",
+    "#define MC_LIGHT_STEPS        6.0",
+    "// MoodyClouds: length of the near steps in metres (quadratic spacing)",
+    "#define MC_LIGHT_NEAR         1500.0",
+    "// MoodyClouds: end of the one long step in metres (thick storm towers shade themselves at a low sun)",
+    "#define MC_LIGHT_FAR          6000.0",
     "// MoodyClouds: tuning end",
     ""
    ]
@@ -104,6 +110,7 @@
     "static float3 g_McOct1 = 0.0f;",
     "static float3 g_McOct2 = 0.0f;",
     "static float3 g_McSkyAmb = 0.0f;",
+    "static float3 g_McSunLowOrder = 0.0f;",
     "",
     "// MoodyClouds: Henyey-Greenstein phase x 4 pi (1 = isotropic, same scale as the vanilla Mie table)",
     "float McHG(in float cosT, in float g)",
@@ -217,6 +224,42 @@
    ]
   },
   {
+   "at": 783,
+   "remove": 0,
+   "ctx": "00cb96fc14c82e8a",
+   "insert": [
+    "\t\t[branch] if (g_McLit > 0.5f && maxStepNum > 0.0f)",
+    "\t\t{",
+    "\t\t\t// MoodyClouds: sun march: short steps near the sample (crisp self-shadowing of billows), then one long step",
+    "\t\t\t// to MC_LIGHT_FAR (thick towers shade themselves at a low sun); midpoint samples",
+    "\t\t\tconst float distanceEndMc = min(MC_LIGHT_FAR, max(tb, tt));",
+    "\t\t\tconst float nearLen = min(distanceEndMc - distanceStart, MC_LIGHT_NEAR);",
+    "\t\t\tfloat otSun = 0.0f;",
+    "\t\t\tfloat dPrev = distanceStart;",
+    "\t\t\tfor (float li = 1.0f; li <= MC_LIGHT_STEPS; ++li)",
+    "\t\t\t{",
+    "\t\t\t\tconst float u = li / MC_LIGHT_STEPS;",
+    "\t\t\t\tconst float dN = distanceStart + nearLen * u * u;",
+    "\t\t\t\totSun += GetCloudDensity(rayDir.xyz * (0.5f * (dPrev + dN)) + rayOriginWS, cloudGenParam) * (dN - dPrev);",
+    "\t\t\t\tdPrev = dN;",
+    "\t\t\t}",
+    "\t\t\t[branch] if (distanceEndMc > dPrev + 1.0f)",
+    "\t\t\t\totSun += GetCloudDensity(rayDir.xyz * (0.5f * (dPrev + distanceEndMc)) + rayOriginWS, cloudGenParam) * (distanceEndMc - dPrev);",
+    "\t\t\topticalThicknessCombined.x = extinctionCoefficient * otSun;",
+    "\t\t}",
+    "\t\telse",
+    "\t\t{"
+   ]
+  },
+  {
+   "at": 791,
+   "remove": 0,
+   "ctx": "a07c6671fae840f8",
+   "insert": [
+    "\t\t}"
+   ]
+  },
+  {
    "at": 948,
    "remove": 2,
    "ctx": "a834e6407c001b33",
@@ -231,7 +274,11 @@
     "\t\tconst float hc = saturate((samplePosWS.z + cloudGenParam.baseOffset.z) / max(cloudGenParam.thickness, 1.0f));",
     "\t\tconst float skyVis = lerp(MC_SKY_BOTTOM, 1.0f, hc) * exp(-opticalThickness.y * MC_AMBIENT_ABSORB);",
     "\t\tSGround *= lerp(1.0f, MC_GROUND_TOP, hc);",
-    "\t\tS = SSunLow * lerp(1.0f, powderEffect, g_McPowder) + (SSunHigh + SSky + SGround) * powderEffect",
+    "\t\t// the vanilla low-order sun lobe (storm profiles: anisotropy 0.8) keeps the vanilla powder, else storms glow",
+    "\t\t// bright and warm when looking towards a low sun (first dawn A/B)",
+    "\t\tconst float3 SLowOrder = sigmaS * shadow * g_McSunLowOrder;",
+    "\t\tS = (SSunLow - SLowOrder) * lerp(1.0f, powderEffect, g_McPowder)",
+    "\t\t\t+ (SLowOrder + SSunHigh + SSky + SGround) * powderEffect",
     "\t\t\t+ sigmaS * MC_AMBIENT * skyVis * g_McSkyAmb;",
     "\t}",
     "\telse",
@@ -360,6 +407,7 @@
     "\t\tconst float sunScale = sunSingleScatterFactor * normalizeFactor;",
     "\t\tconst float3 phaseMc = lerp(fMiePhase, McPhase(cosVS, 1.0f) * sunScale, MC_PHASE);",
     "\t\tcSunLight = (shadeColorFromSun.xyz * phaseMc) + cSunLowMultiScatter;",
+    "\t\tg_McSunLowOrder = cSunLowMultiScatter;",
     "\t\tg_McOct1 = shadeColorFromSun.xyz * (sunScale * MC_MULTI_SCATTER * MC_MS_A * McPhase(cosVS, MC_MS_C));",
     "\t\tg_McOct2 = shadeColorFromSun.xyz * (sunScale * MC_MULTI_SCATTER * MC_MS_A * MC_MS_A * McPhase(cosVS, MC_MS_C * MC_MS_C));",
     "\t\tg_McPowder = MC_POWDER * lerp(1.0f, saturate(0.5f - 0.5f * cosVS), MC_POWDER_VIEW);",
