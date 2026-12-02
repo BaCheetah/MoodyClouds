@@ -1,0 +1,17 @@
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.pak
+*.cfx
+*.cfi
+*.cfxb
+*.cfib
+*.dds
+# extracted Warhorse / third-party files (never commit)
+extract/
+
+# local, per machine (never commit)
+CLAUDE.local.md
+notes/
