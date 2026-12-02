@@ -46,8 +46,11 @@
     "#define MC_TOWER_CLOUDINESS   0.55",
     "// MoodyClouds: anvil: how much storm towers spread out below the layer top",
     "#define MC_ANVIL              0.6",
-    "// MoodyClouds: overall cloud density (1 = vanilla maximum density)",
-    "#define MC_DENSITY            1.0",
+    "// MoodyClouds: overall cloud density (1 = vanilla maximum density; the erosion halves the mean density, 2 restores",
+    "// about the vanilla optical depth: the first split-screen test showed storm clouds too thin and bright at 1)",
+    "#define MC_DENSITY            2.0",
+    "// MoodyClouds: extra density in storm towers (heavier, darker storm clouds)",
+    "#define MC_STORM_DENSITY      1.5",
     "// MoodyClouds: tuning end",
     ""
    ]
@@ -141,7 +144,7 @@
     "\t\td = saturate(McRemap(d, hf * MC_DETAIL_EROSION * lod, 1.0f, 0.0f, 1.0f));",
     "\t}",
     "",
-    "\tfloat f = d * 0.012f * MC_DENSITY;",
+    "\tfloat f = d * 0.012f * MC_DENSITY * lerp(1.0f, MC_STORM_DENSITY, tower);",
     "#if %_RT_SAMPLE4",
     "\tf *= vcGetAllCloudBlockersInfluence(posWS, param.cloudBlockerPos, param.cloudBlockerParam);",
     "#endif",

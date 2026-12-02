@@ -122,6 +122,7 @@ Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 - Alto and cirrus as procedural 2D layers (own noise; vanilla's disabled cirrus path needs `PlaneClouds*` textures that may not be bound — S3/S6 tell). Presence from cloudiness: cirrus on clear/fair, altocumulus on cloudy, hidden under overcast.
 - Virga / rain shafts below dense storm cores (cheap: extra density below the base where cloudiness and coverage are high), visible from a distance only. Coordinate with MoodyRain: no overlap with near rain.
 - Cloud shadows on the ground (`CloudShadowGen`): match the new shapes so sun patches move with the visible clouds.
+- **Lightning inside the clouds** (user wish, findings §6): the engine flash is a glow in the fog pass (`HDRPostProcess`, `LightningPos` / `LightningColSize`), only when rain intensity > `wh_env_LightningThreshold`. Goal: storm towers light up from inside at the engine's flash (same timing as thunder). Spike S8: do the lightning values reach `Clouds.cfx`? Else extend the fog lightning pass to brighten cloud bodies (needs the cloud targets there).
 
 ### Phase 6 — Suite integration
 - **MoodyWeather**: shader looks keyed to the director's groups via cloudiness / thickness ranges from S5. Document in both READMEs that MoodyClouds is tuned for the director's weather; the director needs no change unless Phase 2 step 7 shows that storms must brew longer.

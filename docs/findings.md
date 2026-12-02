@@ -73,5 +73,15 @@ What this means for the plan:
 - **In game ✅** (2026-12-02, `MC_DEBUG_VIEW 3`): all four channels of t6 show (R billows, G cells, B fine cells, A vanilla noise). Our `noise3d.dds` is loaded and the shape code samples it.
 - First look at the shape (`cloudy_no_rain`, `semicloudy_clear`, `foggy_storm` at ~13 h, looking up): not judgeable. The sky looking up was blown out white in both dry weathers (also in the earlier vanilla shots), the storm base seen from below is a smooth grey. → `MC_DEBUG_VIEW 4`: split screen, left half vanilla density, right half MoodyClouds, for A/B in one frame.
 
-## 5. Open
+## 5. First split-screen A/B (`MC_DEBUG_VIEW 4`, 2026-12-02, day 51)
+Left half vanilla density, right half MoodyClouds, same frame. Open field, looking at the horizon.
+- `cloudy_no_rain` 11.85 h, `semicloudy_clear` 11.97 h: **sky and fields blown out white in both halves**, no cloud visible. Not caused by MoodyClouds: screenshots from 2026-12-01 23:31 (before MoodyClouds, BohemianSkies installed) show the same white sky and burnt highlights. Suspects: HDR output captured as SDR by `r_GetScreenShot`, or the grading after the ERVWHDO removal. To check in game: does the sky look white on screen too?
+- `foggy_storm` 12.31 h and a series 16.8–17.3 h: vanilla = a dark, smooth, flat deck; MoodyClouds = visible bodies and billows (the shape works), but **clearly lighter and thinner** than vanilla. Cause: the erosion leaves about half the vanilla mean density, so less self-shadowing. → `MC_DENSITY` 1 → 2, new `MC_STORM_DENSITY` 1.5 for tower layers.
+
+## 6. Lightning (2026-12-02, offline)
+- `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
+- The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.
+- Ideas for lit clouds (PLAN Phase 5): (a) test whether `LightningPos` / `LightningColSize` declared in `Clouds.cfx` get values (unlikely: set by name for the fog pass); (b) patch the fog lightning pass itself (`HDRPostProcess.cfx`) to light cloud bodies from inside, using the cloud depth / transmittance targets if they are bound there; (c) an own flicker inside storm towers without the engine's timing (rejected: flash and thunder would not match).
+
+## 7. Open
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.
