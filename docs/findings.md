@@ -118,10 +118,24 @@ User: "sieht jetzt schon echt geil aus".
   - Later the shelf-cloud edges and layered undersides show. Vanilla shows lone, bright white-lit blobs instead.
   - → Phase 3 items 6 and 7 are done (no light jumps from dusk through night to dawn).
 
+### 5f. High cloud layer, first A/B (day 52, fair to cloudy, sunset, night; HDR off)
+- Cirrus on fair days: streaky, wind-swept fields, mostly over part of the sky. Vanilla has empty blue sky there. User: "wieder großartiges Improvement".
+- Cirrocumulus cells on fair/cloudy days: fine dappled fields between and above the cumulus.
+- Sunset: the high layer glows orange-pink above the darker sky (lit with the main clouds' light), the strongest picture of the tour.
+- Night: the high layer stays dark; no glowing sheets.
+- Weak spot: in dense cirrus fields the stretched Worley rings formed regular parallel bands like contour lines. Changes:
+  - Perlin-Worley fibres, broken up by a second, finer fibre set at another angle.
+  - `MC_CIRRUS_STRETCH` 6 → 4 and `MC_CIRRUS_WARP` 0.35 → 0.5.
+- After the fix: soft, irregular cirrus wisps behind the cumulus with no banding. The user saw no flicker anywhere while panning. The high layer is settled for now.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.
 - Ideas for lit clouds (PLAN Phase 5): (a) test whether `LightningPos` / `LightningColSize` declared in `Clouds.cfx` get values (unlikely: set by name for the fog pass); (b) patch the fog lightning pass itself (`HDRPostProcess.cfx`) to light cloud bodies from inside, using the cloud depth / transmittance targets if they are bound there; (c) an own flicker inside storm towers without the engine's timing (rejected: flash and thunder would not match).
+- S8 offline check (2026-12-02):
+  - `LightningPos` / `LightningColSize` are loose per-shader parameters, declared only in `HDRPostProcess.cfx`. `Clouds.cfx` reads everything from its `vc` cbuffer, which has no lightning field, so idea (a) is out.
+  - In game (§5e) our clouds already brighten with the flash through the diffuse sky light, while vanilla storms do not.
+  - Lit cloud bodies need idea (b): a second patched engine file, `HDRPostProcess.cfx`. Check for conflicts with other mods before doing it.
 
 ## 7. Open
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.
