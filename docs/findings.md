@@ -143,6 +143,11 @@ User: "sieht jetzt schon echt geil aus".
 - In game (storm held, day 51 ~15 h, A/B): soft dark streaks over the distant tree line below the cloud base, only on the right half. Near the player nothing changes. User: "Schleier sieht gut aus". Subtle in stills; there is chimney smoke at the same spot, so judge it in motion.
 - Ground shadows: still open, because the test weather (`cloudy_no_rain` at 15.6 h) had no direct sun patches.
 
+### 5h. Fine detail and a pan (2026-12-02)
+- All A/B rounds since §5 ran with the in-game volumetrics setting "experimental" (user, after the fact). So far no problems.
+- Close cloudy sky overhead (A/B): the right half shows billowy cauliflower edges, frayed rims and sharp blue gaps. The vanilla half is a soft grey veil. → The detail shows on near clouds. §5c ("barely visible") was about clouds several km away, where `MC_DETAIL_FAR*` fades it out on purpose.
+- Pan (phone video, ~10 s, along the horizon): no flicker or crawling of the edges, no ghosting at the rims, the split line stays clean.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.
@@ -151,6 +156,27 @@ User: "sieht jetzt schon echt geil aus".
   - `LightningPos` / `LightningColSize` are loose per-shader parameters, declared only in `HDRPostProcess.cfx`. `Clouds.cfx` reads everything from its `vc` cbuffer, which has no lightning field, so idea (a) is out.
   - In game (§5e) our clouds already brighten with the flash through the diffuse sky light, while vanilla storms do not.
   - Lit cloud bodies need idea (b): a second patched engine file, `HDRPostProcess.cfx`. Check for conflicts with other mods before doing it.
+- S8, idea (b) checked offline: the fog lightning pass (`FogPassWithLightningPS`) is an additive glow, `1/(1+|x-L|²)` integrated along the view ray up to the scene depth. It has no cloud data:
+  - The only named cloud textures are `TS_CloudShadow` / `TS_VolCloudShadow`.
+  - Mapping the shadow volume needs `CloudShadowParams` / `CloudShadowAnimParams`, and those live in `CBShadowSampling`, which only the shadow passes bind.
+  - → A glow shaped like the clouds around the bolt is not reachable from either shader without engine code. MoodyClouds keeps the current behaviour: all cloud bodies brighten with the flash through the diffuse sky light (§5e). S8 closed.
 
-## 7. Open
+## 6b. Cost (Phase 4, short bench, 2026-12-02)
+- Setup:
+  - `mb_ab r_VolumetricClouds 0 1 8 6`, i.e. the cost of the clouds as on minus off, paired medians of 6 pairs.
+  - Same save (day 51, ~12 h) for both packs: `cloudy_no_rain` and `foggy_storm`, set instantly.
+  - Volumetrics "experimental", 2560×1440.
+  - MoodyClouds as of commit `1f8afe9` plus the dev pak without the split view.
+  - Raw lines in `notes/bench/` (local).
+
+| Weather | Vanilla | MoodyClouds | Extra |
+|---|---|---|---|
+| `cloudy_no_rain` | +1.46 ms (+13.5 %) | +4.58 ms (+43.3 %) | **+3.1 ms** |
+| `foggy_storm` | +0.60 ms (+4.9 %) | +1.11 ms (+9.7 %) | **+0.5 ms** |
+
+- Spread was small (sd 0.1–0.3 ms per phase) and the player did not move.
+- The camera pitch differed (MoodyClouds 19.4°, vanilla 13.6°, so a bit less sky in the vanilla run). The extra cost is therefore an upper bound.
+- At 94 fps base that is 66 fps with MoodyClouds against 81 with vanilla (fair weather), and 80 against 79 in storms (dense decks end the march early).
+- Likely biggest levers, if wanted: full-detail density in the 8 light-march samples per view sample, and the second noise tap (detail) on far samples.
+
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.

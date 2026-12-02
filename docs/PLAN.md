@@ -117,6 +117,12 @@ Status 2026-12-02: items 1–4 are in (two octaves on top of the vanilla terms; 
 Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 
 ### Phase 4 — Performance and temporal stability
+Status 2026-12-02: short bench done (findings §6b).
+- Fair weather costs +3.1 ms over vanilla, storms +0.5 ms, at "experimental" in 2560×1440 on the user's setup (DLSS).
+- Decision: **look first**. No cost cuts now, and the numbers go into the README.
+- A lighter variant for smaller PCs may follow later (first lever: light-march samples without the fine detail).
+- Temporal check: a pan without flicker or ghosting (findings §5h).
+
 - Budget: **look first**. MoodyClouds may cost clearly more than vanilla; the numbers are measured and published in the README (cost per spot at the user's settings) so players can choose. Cost that buys nothing visible is removed.
 - The shader may spend more work internally (own step multipliers, light-march steps, detail octaves as `MC_*` values); it still never writes a quality cvar. Measured with `mb_ab` (A = vanilla pak, B = MoodyClouds is not switchable at runtime → use a dev `MC_*` feature mask read from a spare cbuffer field only in dev builds, or compare paired runs across restarts with `mb_watch` at fixed spots).
 - Levers: detail LOD by distance, early exit at transmittance < 0.01, step size growing with distance, empty-space skipping on the coverage map, light-march steps cut for far samples, adaptive coarse-to-fine (if S1 passed).
@@ -124,7 +130,7 @@ Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 - Temporal: blue-noise / interleaved jitter (vanilla already offers both), reprojection with neighbourhood clamping against ghosting on fast drift, sharper upscale on edges against the sky. Check: turning the camera fast, galloping, a time skip (ratio up to 101).
 
 ### Phase 5 — High layers and extras (L7, L6)
-Status 2026-12-02: a first high layer is in (`MC_HIGH*`, `MC_CIRRUS*`, `MC_ALTO*`): a thin shell at 9 km or more, cirrus fibres on fair days, cirrocumulus cells on cloudy ones, hidden under overcast, lit with the main clouds' light. Checked in game, no flicker (findings §5f). Virga is in (`MC_VIRGA*`, user verdict good). Ground shadows probably follow our shape already (findings §5g). S8: values do not reach `Clouds.cfx` (findings §6).
+Status 2026-12-02: a first high layer is in (`MC_HIGH*`, `MC_CIRRUS*`, `MC_ALTO*`): a thin shell at 9 km or more, cirrus fibres on fair days, cirrocumulus cells on cloudy ones, hidden under overcast, lit with the main clouds' light. Checked in game, no flicker (findings §5f). Virga is in (`MC_VIRGA*`, user verdict good). Ground shadows probably follow our shape already (findings §5g). S8 closed: neither `Clouds.cfx` nor the fog lightning pass can see the other's data without engine code. The clouds brighten with the flash through the diffuse sky light (findings §6).
 
 - Alto and cirrus as procedural 2D layers (own noise; vanilla's disabled cirrus path needs `PlaneClouds*` textures that may not be bound — S3/S6 tell). Presence from cloudiness: cirrus on clear/fair, altocumulus on cloudy, hidden under overcast.
 - Virga / rain shafts below dense storm cores (cheap: extra density below the base where cloudiness and coverage are high), visible from a distance only. Coordinate with MoodyRain: no overlap with near rain.
