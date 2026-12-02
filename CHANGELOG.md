@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Works with full-resolution clouds (dev: MoodyBot's WHGame.dll patch, `r_VolumetricClouds 3`): the shader handles a depth input without a min channel.
+
 ## 1.0.0
 - Cloud bodies: billows carved from MoodyClouds' own 3D noise, flat bases, rounded heads, wispy base edges, fine detail on near clouds (fading with distance).
 - Storm towers with anvils on stormy weather; heavier, darker storm clouds.

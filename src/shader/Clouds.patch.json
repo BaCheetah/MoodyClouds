@@ -150,6 +150,20 @@
    ]
   },
   {
+   "at": 43,
+   "remove": 0,
+   "ctx": "f448b132ce50f96e",
+   "insert": [
+    "// MoodyClouds: depth input as (max, min). At full cloud resolution (r_VolumetricClouds 3 with the MoodyBot",
+    "// MoodyClouds: WHGame.dll patch) the engine binds $ZTarget, which has no min channel (.y reads 0): use max there.",
+    "float2 McMinMaxDepth(float2 d)",
+    "{",
+    "\treturn (d.y > 0.0f) ? d : d.xx;",
+    "}",
+    ""
+   ]
+  },
+  {
    "at": 46,
    "remove": 0,
    "ctx": "888bfb45c9c02706",
@@ -551,6 +565,14 @@
    ]
   },
   {
+   "at": 1088,
+   "remove": 0,
+   "ctx": "ebc34b01e824a5ae",
+   "insert": [
+    "\tlinearDepth = McMinMaxDepth(linearDepth); // MoodyClouds: full-res depth has no min channel"
+   ]
+  },
+  {
    "at": 1143,
    "remove": 0,
    "ctx": "915518b4e56ed3b7",
@@ -671,6 +693,57 @@
     "\t\t\t}",
     "\t\t}",
     "\t}"
+   ]
+  },
+  {
+   "at": 1620,
+   "remove": 0,
+   "ctx": "ebc34b01e824a5ae",
+   "insert": [
+    "\tlinearDepth = McMinMaxDepth(linearDepth); // MoodyClouds: full-res depth has no min channel"
+   ]
+  },
+  {
+   "at": 1903,
+   "remove": 0,
+   "ctx": "ebc34b01e824a5ae",
+   "insert": [
+    "\tlinearDepth = McMinMaxDepth(linearDepth); // MoodyClouds: full-res depth has no min channel"
+   ]
+  },
+  {
+   "at": 2360,
+   "remove": 1,
+   "ctx": "3da4e4d7a9a2714c",
+   "insert": [
+    "\tfloat currDepth = McMinMaxDepth(currDepthBuffer.Load(vPixCoord).xy).y; // min-depth"
+   ]
+  },
+  {
+   "at": 2383,
+   "remove": 4,
+   "ctx": "7f89949acc7e587a",
+   "insert": [
+    "\tdepthArray[0] = McMinMaxDepth(currDepthBuffer.SampleLevel(vcTemporalReprojectionSState, baseUV + texel * float2(-1.5f, -0.5f), 0.0f).xy).y;",
+    "\tdepthArray[1] = McMinMaxDepth(currDepthBuffer.SampleLevel(vcTemporalReprojectionSState, baseUV + texel * float2( 0.5f, -1.5f), 0.0f).xy).y;",
+    "\tdepthArray[2] = McMinMaxDepth(currDepthBuffer.SampleLevel(vcTemporalReprojectionSState, baseUV + texel * float2(-0.5f,  1.5f), 0.0f).xy).y;",
+    "\tdepthArray[3] = McMinMaxDepth(currDepthBuffer.SampleLevel(vcTemporalReprojectionSState, baseUV + texel * float2( 1.5f,  0.5f), 0.0f).xy).y;"
+   ]
+  },
+  {
+   "at": 2411,
+   "remove": 1,
+   "ctx": "769f078ba6a52bd9",
+   "insert": [
+    "\tfloat prevDepth = McMinMaxDepth(prevDepthBuffer.SampleLevel(vcTemporalReprojectionSState, prevTC.xy, 0.0f).xy).y; // min-depth"
+   ]
+  },
+  {
+   "at": 2633,
+   "remove": 0,
+   "ctx": "1383d0ba8acb3367",
+   "insert": [
+    "\t\tscaledDepth = McMinMaxDepth(scaledDepth); // MoodyClouds: full-res depth has no min channel"
    ]
   }
  ]

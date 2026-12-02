@@ -180,3 +180,11 @@ User: "sieht jetzt schon echt geil aus".
 - Likely biggest levers, if wanted: full-detail density in the 8 light-march samples per view sample, and the second noise tap (detail) on far samples.
 
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.
+
+## 7. Full-resolution clouds (MoodyBot WHGame.dll patch, 2026-12-02)
+- The cloud buffer size comes from one function in `WHGame.dll`: `ratio = clamp(r_VolumetricClouds, 1, 2)`, the size is halved `ratio` times (1 = 1/2, 2 = 1/4). `r_VolumetricClouds` 3 or 4 is plain 1/4 in vanilla.
+- MoodyBot `tools/cloudres_patch.py` (dev only, game 1.5 Steam, refuses any other DLL) maps 3 to ratio 0 and binds the full-res `$ZTarget` as the depth input; vanilla binds `$ZTargetScaledMinMax` 1/2 or 1/4 for `RenderCloud_Monolithic`, `ReprojectClouds` and the depth copy.
+- `$ZTarget` has one channel: the min depth (`.y`) reads 0. MoodyClouds' `McMinMaxDepth` uses max as min then (all depth reads: monolithic kernel, reprojection current/previous, blend). No change at 1/2 or 1/4 (min depth there is > 0).
+- Cost at 2560×1440 (DLSS, fair weather, MoodyClouds 1.0.0 before this fix): **+1.36 ms** over 1/2 (10.51 → 11.86 ms, MoodyBench `mb_ab r_VolumetricClouds 1 3 6 5`, two runs). Cloudy evening, lots of sky, one frame: 84 → 70 fps.
+- Look: clearly sharper edges and frills, no halos at tree silhouettes or at the tree line (fair weather and cloudy evening checked, before the min-depth fix). Not yet checked: storms, night, camera motion; the min-depth fix itself in game.
+- Comparison: `r_VolumetricCloudsRaymarchStepNum` 256 = +1.84 ms (hardly visible), DLSS mode 5 = +3.22 ms (whole image). `r_VolumetricCloudsPipeline 1` renders black with this pak (the multi-shader path is not built).
