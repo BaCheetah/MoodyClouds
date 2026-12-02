@@ -2,21 +2,121 @@
 
 # MoodyClouds
 
-**Volumetric clouds for *Kingdom Come: Deliverance II* that read as real weather.**
+**Volumetric clouds for *Kingdom Come: Deliverance II* that read as real weather: billowing cumulus, glowing edges, brooding storm towers and cirrus high above.**
 
-> **Work in progress — nothing to download yet.** The plan is in [docs/PLAN.md](docs/PLAN.md).
+**MoodyClouds** reworks the game's volumetric cloud shader (`Clouds.cfx`). The weather system, wind and cloud placement stay the game's own: MoodyClouds changes how each cloud is shaped and lit, and adds a high cloud layer and distant rain shafts. Beauty comes first: the mod spends more GPU time than vanilla where you can see it, and the cost is listed below.
 
-MoodyClouds will rework the game's volumetric cloud shader (`Clouds.cfx`):
-- **Cloud bodies** with billowy tops, flat dark bases and wispy edges instead of soft blobs.
-- **Cloud types that follow the weather**: low decks on grey days, cumulus on fair days, towering storm cells with anvils.
-- **Light that glows**: silver linings against the sun, light scattered deep into the cloud, warm undersides at sunset, moonlit clouds at night.
-- **High layers**: cirrus streaks and altocumulus fields above the main clouds.
-- **Beauty first**: MoodyClouds spends more GPU time than vanilla where it shows. The cost will be measured and listed here. Your quality settings stay yours: the mod never changes them.
+> **Best together with [MoodyWeather](https://github.com/BaCheetah/MoodyWeather)** (believable weather changes) and **[MoodyRain](https://github.com/BaCheetah/MoodyRain)** (procedural rain drops). All three work on their own.
 
-Part of the Moody suite, best together with:
-- [MoodyWeather](https://github.com/BaCheetah/MoodyWeather): a weather director with believable weather changes.
-- [MoodyRain](https://github.com/BaCheetah/MoodyRain): procedural rain drops.
+---
 
-MoodyClouds will replace the same shader as BohemianSkies, so only one of the two can be installed.
+## Why MoodyClouds? (The Problem It Solves)
+- **Soft blobs**: vanilla clouds are smooth, blurry shapes without bases, heads or edges.
+- **Flat light**: cloud tops get no light from the sky, edges turn dark, and a cloud facing the sun looks the same as one facing away from it.
+- **Grey storm sheets**: storms are one uniform grey ceiling.
+- **Empty blue**: there is nothing above the main cloud layer.
+
+---
+
+## Key Features
+
+### 1. Cloud Bodies
+- **Billows and cauliflower heads**: each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
+- **Flat bases, rounded tops**: clouds sit on a common base and narrow into heads; edges fray into wisps at the bottom and stay billowy at the top.
+- **Storm towers with anvils**: on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
+
+### 2. Light That Glows
+- **Silver linings**: thin edges light up when you look towards the sun.
+- **Light inside the cloud**: light scatters deep into the cloud bodies, so clouds have bright tops, shaded undersides and real volume.
+- **No dark rims**: sky light reaches cloud tops and edges; the dark "powder" skin only shows on the side facing away from you.
+- **Sunsets and nights**: clouds glow orange and pink at sunset, and stay faintly visible in moonlight.
+- **Structured storms**: storms keep vanilla's darkness but show shelf edges, layered undersides and light breaking through thin spots. Lightning flashes brighten the whole cloud deck.
+
+### 3. High Clouds
+- **Cirrus**: wind-swept streaks high above on fair days.
+- **Cirrocumulus**: fine dappled fields on cloudy days.
+- **Hidden under overcast**: they fade out when the sky closes up, and glow with the sunset.
+
+### 4. Rain Shafts in the Distance
+- **Virga**: during storms, soft dark streaks hang below distant storm cells. Near rain stays the game's (or MoodyRain's).
+
+### 5. Gameplay Stays the Same
+- Rain and ground cloud shadows follow the new cloud shapes (the game reads both from the same cloud data).
+- **Your quality settings stay yours**: MoodyClouds never changes a graphics option or cvar.
+
+---
+
+## Installation
+
+1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`).
+2. Open `Data\pak.cfg` in Notepad and add the line `engine\MoodyClouds.pak` directly below `engine\shadersbin.pak`, then save.
+3. If you use **Bohemian Skies**: remove its line from `Data\pak.cfg`. Both replace the same cloud shader, so only one of them can run.
+4. Start the game.
+
+**Uninstall**: remove that line from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak`. **After a game update**: Steam may restore `pak.cfg`, so just add the line again.
+
+> MoodyClouds overrides engine files, so it is **not** a `Mods\` folder mod: Vortex and the in-game mod list cannot load it. Do not combine it with other mods that replace `Clouds.cfx` or `EngineAssets/Textures/noise3d.dds`.
+
+---
+
+## Performance & Tested Setup
+
+Cost of the clouds (frame time with clouds on minus clouds off), same spot, paired medians:
+
+| Weather | Vanilla | MoodyClouds | Extra |
+|---|---|---|---|
+| Cloudy, fair | +1.5 ms | +4.6 ms | **+3.1 ms** |
+| Storm | +0.6 ms | +1.1 ms | **+0.5 ms** |
+
+So MoodyClouds costs about three times as much as the vanilla clouds on cloudy days, and hardly more in storms (dense cloud decks end the work early). The numbers are per **rendered** frame, without frame generation: with frame generation you see correspondingly more frames, and a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
+
+**Developed and tested on**
+| | |
+|---|---|
+| GPU | NVIDIA GeForce RTX 5070 Ti |
+| Resolution | 2560 × 1440, DLSS upscaling + DLSS Frame Generation (via the *KCD2 Frame Generation* mod) |
+| Game | KCD2 1.5.6, Volumetric Effects on Experimental |
+
+---
+
+## Recommended Mod Combos
+
+| Mod | Why | Notes |
+|---|---|---|
+| **[MoodyWeather](https://github.com/BaCheetah/MoodyWeather)** (sister mod) | Believable weather changes; MoodyClouds is tuned on the game's weather profiles that MoodyWeather plays | Regular `Mods\` folder mod, no conflict. |
+| **[MoodyRain](https://github.com/BaCheetah/MoodyRain)** (sister mod) | Procedural rain drops under the storm clouds | Changes the rain shader only, no conflict. |
+| **KCD2 Frame Generation** (DLSS 4 / Frame Generation) | FPS headroom for the heavier clouds, especially with Volumetric Effects on Experimental | No conflict. The numbers above are frame times without generated frames. |
+
+**Not compatible**: **Bohemian Skies – Volumetric Clouds** and any other mod that replaces `Clouds.cfx`. Only one of them can win.
+
+---
+
+## Source Code & How to Build Yourself
+
+This repository contains **only MoodyClouds' own code**. Warhorse's shader source is never stored here: the shader change ships as [`src/shader/Clouds.patch.json`](src/shader/Clouds.patch.json), which references the original lines only by position (pinned by the SHA-256 of the vanilla file) and contains just the new lines. The build reads the original file from *your* game installation. The cloud noise texture is generated by [`tools/make_noise.py`](tools/make_noise.py) and keeps the game's original noise in its alpha channel (read from your `Engine.pak` at build time).
+
+### Prerequisites
+- *Kingdom Come: Deliverance II* (Steam, PC)
+- Python 3.10+ with `numpy`
+- The official **KCD2 Mod Tools** (Steam → Library → Tools), run `Tools\ModdingWorkspaceSetup\WorkspaceSetup.exe` once (as admin, choose **Symlink**)
+
+### Build
+```powershell
+python -I tools/build.py --game "C:\Program Files (x86)\Steam\steamapps\common\KingdomComeDeliverance2" --modtools "C:\Program Files (x86)\Steam\steamapps\common\KCD2Mod"
+```
+Output: `dist/package/` (unpacked release) and `dist/MoodyClouds-<version>.zip`.
+
+### Repository Layout
+| Path | Purpose |
+|---|---|
+| `src/shader/Clouds.patch.json` | Shader patch (MoodyClouds lines only) |
+| `src/shader/ShaderList.txt` | `clouds` combinations compiled by ShaderCacheGen |
+| `tools/build.py` | Full build: patch, ShaderCacheGen, noise texture, pak + zip |
+| `tools/make_patch.py` | Dev tool: regenerate the patch from a vanilla and a modded `.cfx` |
+| `tools/build_dev.py` | Dev build with the look values in a loose, tunable `MoodyCloudsTuning.cfi` |
+| `tools/make_noise.py` | Generates the cloud noise volume (`noise3d.dds`) |
+| `tools/pakcfg.py` | Dev tool: switch `pak.cfg` between vanilla, MoodyClouds and Bohemian Skies |
+| `docs/PLAN.md`, `docs/findings.md` | Plan and measured facts |
+| `release/` | Readme shipped in the zip (as `MoodyClouds_README.txt`, next to `MoodyClouds_CHANGELOG.md`) |
 
 No Warhorse game files are stored in this repository.

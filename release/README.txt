@@ -1,8 +1,38 @@
-MoodyClouds - work in progress, not released yet.
+MoodyClouds - volumetric clouds that read as real weather, for Kingdom Come: Deliverance II
+https://github.com/BaCheetah/MoodyClouds
 
-Install (manual):
-1. Copy Engine\MoodyClouds.pak into the Engine folder of the game.
-2. Open Data\pak.cfg and add the line  engine\MoodyClouds.pak  right after  engine\shadersbin.pak
-3. Remove the BohemianSkies line from pak.cfg if you use it: both replace the same cloud shader.
+Best together with its sister mods MoodyWeather (weather changes) and MoodyRain (rain drops):
+https://github.com/BaCheetah/MoodyWeather
+https://github.com/BaCheetah/MoodyRain
 
-Uninstall: delete the line and the pak.
+INSTALL
+  1. Extract this zip into your KCD2 game folder (the folder that contains Bin, Data and Engine),
+     e.g. ...\steamapps\common\KingdomComeDeliverance2
+     -> the file ends up as Engine\MoodyClouds.pak
+  2. Open Data\pak.cfg with Notepad. Directly below the line
+         engine\shadersbin.pak
+     add this new line and save:
+         engine\MoodyClouds.pak
+  3. If you use Bohemian Skies: remove its line from Data\pak.cfg. Both replace the cloud shader,
+     only one of them can run.
+  4. Start the game.
+
+UNINSTALL
+  Remove the line "engine\MoodyClouds.pak" from Data\pak.cfg and delete Engine\MoodyClouds.pak.
+
+AFTER A GAME UPDATE
+  Steam may restore Data\pak.cfg - just add the line again.
+  If a game patch changes the cloud shader, wait for a MoodyClouds update (uninstalling always restores vanilla).
+
+PERFORMANCE
+  MoodyClouds costs more GPU time than vanilla clouds: about +3 ms per frame on cloudy days and +0.5 ms in
+  storms (per rendered frame, without frame generation; RTX 5070 Ti, 2560x1440, Volumetric Effects on
+  Experimental). Lower Volumetric Effects settings
+  render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
+
+NOTES
+  - Not a Mods\ folder mod: it overrides engine files, so Vortex / the in-game mod list cannot load it.
+    Install manually as described above.
+  - The line must come after engine\shadersbin.pak, otherwise the vanilla shader wins.
+  - Do not combine with other mods that replace Clouds.cfx or EngineAssets\Textures\noise3d.dds
+    (e.g. Bohemian Skies).
