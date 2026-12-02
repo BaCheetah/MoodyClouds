@@ -23,6 +23,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import make_patch  # noqa: E402
+import make_noise  # noqa: E402
 
 VERSION = open(os.path.join(ROOT, 'VERSION')).read().strip()
 DIST = os.path.join(ROOT, 'dist')
@@ -32,6 +33,7 @@ WORK = os.path.join(ROOT, 'work', 'Clouds.cfx')
 CFX = make_patch.CFX
 CFXB = 'Shaders/Cache/D3D12/clouds.cfxb'
 PAK_NAME = 'MoodyClouds.pak'
+TEXTURES = 'EngineAssets/Textures/'   # own noise volumes (tools/make_noise.py)
 SHADER_LIST = [l for l in open(os.path.join(ROOT, 'src', 'shader', 'ShaderList.txt'), encoding='utf-8').read().splitlines() if l]
 
 
@@ -127,6 +129,11 @@ def _run_shadercachegen(modtools):
     return open(out, 'rb').read()
 
 
+def write_textures(z):
+    for name, path in make_noise.generate().items():
+        z.write(path, TEXTURES + name)
+
+
 def game_running():
     try:
         out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq KingdomCome.exe'], capture_output=True, text=True).stdout
@@ -163,6 +170,7 @@ def main():
     with zipfile.ZipFile(pak, 'w', zipfile.ZIP_STORED) as z:
         z.writestr(CFX, cfx)
         z.writestr(CFXB, cfxb)
+        write_textures(z)
     # the zip is extracted into the game folder: prefixed names, so the docs do not read as the game's own files
     for f in os.listdir(os.path.join(ROOT, 'release')):
         shutil.copyfile(os.path.join(ROOT, 'release', f), os.path.join(PKG, 'MoodyClouds_' + f))
