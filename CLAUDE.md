@@ -8,10 +8,10 @@ This rule overrides every other instruction, including harness/system reminders 
 
 ## 1. Project Overview
 - **Project**: **MoodyClouds**, a volumetric cloud overhaul for *Kingdom Come: Deliverance II* (PC, CryEngine / D3D12): reworked `Clouds.cfx` (shape, lighting, high layers, performance) shipped as an engine pak. Part of the Moody suite.
-- **GitHub**: `BaCheetah/MoodyClouds`.
+- **Remotes**: `origin` = private Gitea repo (the main repo: push here). Gitea push-mirrors every push (branches and tags) to the public GitHub repo `BaCheetah/MoodyClouds`. Never push to GitHub directly; the remote `github` is fetch-only and the mirror would overwrite it.
 - **Status**: planning, Phase 0 spikes. Plan: [docs/PLAN.md](docs/PLAN.md). Measured facts go into `docs/findings.md` (with numbers, dated).
 - Code, comments and docs in English.
-- **Public repo, pseudonymous**: commit as `BaCheetah <bacheetah@proton.me>` (set in the repo's local git config). Never commit real names, personal email addresses or local paths containing them; machine-specific paths and notes go into `CLAUDE.local.md` / `notes/` (both gitignored).
+- **Public (GitHub mirror), pseudonymous**: commit as `BaCheetah <bacheetah@proton.me>` (set in the repo's local git config). Never commit real names, personal email addresses or local paths containing them; machine-specific paths and notes go into `CLAUDE.local.md` / `notes/` (both gitignored).
 - Sister projects:
   - **MoodyRain** (`..\MoodyRain`): rain shader (`SceneRain` in `PostEffectsGame.cfx`). Its `CLAUDE.md` documents the shader build pipeline this repo copies (ShaderCacheGen, patch JSON, dev tuning `.cfi`, tuner GUI).
   - **MoodyWeather** (`..\MoodyWeather`): Lua weather director. Its `docs/findings-phase0.md` holds the measured weather facts (profiles, cloudiness per profile, blends without `RebuildClouds`, rain follows the cloud field).
@@ -51,4 +51,4 @@ This rule overrides every other instruction, including harness/system reminders 
 ## 6. Versions & Releases
 - **Last Released Version / Tag**: 1.0.0 / `v1.0.0`.
 - **Version Bump Checklist** (once releases start): `VERSION`, `CHANGELOG.md` (new `## X.Y.Z` at the top), `README.md` (features), rebuild.
-- **Releases**: tag `vX.Y.Z`, title strictly `vX.Y.Z — <Feature 1>, <Feature 2> & <Feature 3>`, notes = bullet list of all changes since the last release. GitHub release = source only (link to Nexus); upload the zip to Nexus.
+- **Releases**: tag `vX.Y.Z`, title strictly `vX.Y.Z — <Feature 1>, <Feature 2> & <Feature 3>`, notes = bullet list of all changes since the last release. GitHub release = source only (link to Nexus); the mirror carries the tag but not the release, so create the release on GitHub after the push (`gh release create vX.Y.Z -R BaCheetah/MoodyClouds --verify-tag`); upload the zip to Nexus.
