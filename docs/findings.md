@@ -128,6 +128,21 @@ User: "sieht jetzt schon echt geil aus".
   - `MC_CIRRUS_STRETCH` 6 → 4 and `MC_CIRRUS_WARP` 0.35 → 0.5.
 - After the fix: soft, irregular cirrus wisps behind the cumulus with no banding. The user saw no flicker anywhere while panning. The high layer is settled for now.
 
+### 5g. Ground shadows, rain coupling and virga (2026-12-02, offline)
+- Ground cloud shadows and the rain simulation both read the cloud shadow volume:
+  - `ShadowMaskGen.cfx` samples `TS_VolCloudShadow` (`GetVolumetricCloudShadow`).
+  - `DensityReadbackCS` in `Clouds.cfx` reads one value of a density volume "for rain simulation".
+  - That volume is built by `CloudShadowGenCS` (in the shader list), which calls `GetCloudDensity` and therefore our shape (full detail, `g_McDist` 0).
+- → Ground shadows and rain should already follow the MoodyClouds shape (S4 mostly answered). The storm hold in §5e kept rain at 0.95–1.0.
+- Open: whether `CloudShadowNoiseTex` (t0 of that pass) is also our `noise3d.dds`. If it were another texture, the shadows would not match the visible clouds. Check by eye: do sun patches on the ground match the clouds overhead?
+- Virga (Phase 5):
+  - In storms (same tower factor as the shape) the view march reaches `MC_VIRGA_DEPTH` below the cloud base.
+  - Below the base the density is vertical streaks under dense cells, fraying out downwards.
+  - It fades in only beyond 2.5–7 km (near rain stays MoodyRain's).
+  - Only the view march sees it (`g_McVirga`), never the shadow volume or the rain readback.
+- In game (storm held, day 51 ~15 h, A/B): soft dark streaks over the distant tree line below the cloud base, only on the right half. Near the player nothing changes. User: "Schleier sieht gut aus". Subtle in stills; there is chimney smoke at the same spot, so judge it in motion.
+- Ground shadows: still open, because the test weather (`cloudy_no_rain` at 15.6 h) had no direct sun patches.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.

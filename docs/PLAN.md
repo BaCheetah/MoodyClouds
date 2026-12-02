@@ -124,7 +124,7 @@ Check: sunrise, noon, sunset, night, storm, against the sun and away from it.
 - Temporal: blue-noise / interleaved jitter (vanilla already offers both), reprojection with neighbourhood clamping against ghosting on fast drift, sharper upscale on edges against the sky. Check: turning the camera fast, galloping, a time skip (ratio up to 101).
 
 ### Phase 5 — High layers and extras (L7, L6)
-Status 2026-12-02: a first high layer is in (`MC_HIGH*`, `MC_CIRRUS*`, `MC_ALTO*`): a thin shell at 9 km or more, cirrus fibres on fair days, cirrocumulus cells on cloudy ones, hidden under overcast, lit with the main clouds' light. Checked in game, no flicker (findings §5f). S8: values do not reach `Clouds.cfx` (findings §6).
+Status 2026-12-02: a first high layer is in (`MC_HIGH*`, `MC_CIRRUS*`, `MC_ALTO*`): a thin shell at 9 km or more, cirrus fibres on fair days, cirrocumulus cells on cloudy ones, hidden under overcast, lit with the main clouds' light. Checked in game, no flicker (findings §5f). Virga is in (`MC_VIRGA*`, user verdict good). Ground shadows probably follow our shape already (findings §5g). S8: values do not reach `Clouds.cfx` (findings §6).
 
 - Alto and cirrus as procedural 2D layers (own noise; vanilla's disabled cirrus path needs `PlaneClouds*` textures that may not be bound — S3/S6 tell). Presence from cloudiness: cirrus on clear/fair, altocumulus on cloudy, hidden under overcast.
 - Virga / rain shafts below dense storm cores (cheap: extra density below the base where cloudiness and coverage are high), visible from a distance only. Coordinate with MoodyRain: no overlap with near rain.

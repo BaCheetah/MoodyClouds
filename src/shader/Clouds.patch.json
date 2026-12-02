@@ -130,6 +130,21 @@
     "#define MC_ALTO_COVER         0.45",
     "// MoodyClouds: cirrocumulus optical thickness",
     "#define MC_ALTO_OPACITY       1.5",
+    "// MoodyClouds: virga / rain shafts below storm cells in the distance: amount (0 = off)",
+    "#define MC_VIRGA              1.0",
+    "// MoodyClouds: how far the shafts reach below the cloud base in metres",
+    "#define MC_VIRGA_DEPTH        1200.0",
+    "// MoodyClouds: only under dense cells: coverage threshold of the cloud field (higher = fewer shafts)",
+    "#define MC_VIRGA_CORE         0.2",
+    "// MoodyClouds: shafts fade in between these view distances in metres (near rain is MoodyRain's job)",
+    "#define MC_VIRGA_NEAR0        2500.0",
+    "#define MC_VIRGA_NEAR1        7000.0",
+    "// MoodyClouds: width of the streak pattern in metres",
+    "#define MC_VIRGA_TILE         1500.0",
+    "// MoodyClouds: share of the depth after which the shafts fray out",
+    "#define MC_VIRGA_FADE         0.5",
+    "// MoodyClouds: density of the shafts (x cloud density)",
+    "#define MC_VIRGA_DENSITY      0.35",
     "// MoodyClouds: tuning end",
     ""
    ]
@@ -150,6 +165,8 @@
     "static float3 g_McOct2 = 0.0f;",
     "static float3 g_McSkyAmb = 0.0f;",
     "static float3 g_McSunLowOrder = 0.0f;",
+    "// MoodyClouds: virga amount of the current pixel; set by the view march only (0 in the shadow volume and rain readback)",
+    "static float g_McVirga = 0.0f;",
     "",
     "// MoodyClouds: Henyey-Greenstein phase x 4 pi (1 = isotropic, same scale as the vanilla Mie table)",
     "float McHG(in float cosT, in float g)",
@@ -201,6 +218,23 @@
     "\tconst float3 pc = posWS.xyz + param.baseOffset.xyz;   // cloud space: moves with the wind, z = height above base",
     "\tconst float h = saturate(pc.z / param.thickness);      // 0 = base, 1 = top",
     "\tconst float horizontal = VolCloudMaskTex.SampleLevel(param.linearWrapSampler, pc.xy * (1.0f / 30000.0f), 0.0f).r - (1.0f - localCloudiness);",
+    "",
+    "\t// MoodyClouds: virga below the base: vertical streaks under dense cells, fraying out downwards, distance only",
+    "\t[branch] if (pc.z < 0.0f)",
+    "\t{",
+    "\t\t[branch] if (g_McVirga <= 0.0f)",
+    "\t\t\treturn 0.0f;",
+    "\t\tconst float core = saturate((horizontal + MC_COVERAGE_BIAS - MC_VIRGA_CORE) * 4.0f);",
+    "\t\tconst float farAway = saturate((g_McDist - MC_VIRGA_NEAR0) / max(MC_VIRGA_NEAR1 - MC_VIRGA_NEAR0, 1.0f));",
+    "\t\t[branch] if (core * farAway <= 0.0f)",
+    "\t\t\treturn 0.0f;",
+    "\t\tconst float4 n = param.noiseTex.SampleLevel(param.linearWrapSampler,",
+    "\t\t\tfloat3(pc.xy / MC_VIRGA_TILE, pc.z / (MC_VIRGA_TILE * 8.0f)), 0.0f);",
+    "\t\tconst float streaks = saturate(McRemap(n.g, 0.3f, 1.0f, 0.0f, 1.0f));",
+    "\t\tconst float below = -pc.z / MC_VIRGA_DEPTH;",
+    "\t\tconst float fall = 1.0f - smoothstep(MC_VIRGA_FADE, 1.0f, below + (n.r - 0.5f) * 0.4f);",
+    "\t\treturn g_McVirga * core * farAway * streaks * fall * 0.012f * MC_VIRGA_DENSITY;",
+    "\t}",
     "",
     "\t// MoodyClouds: 0 = ordinary layer, 1 = storm tower (thick layer and high global cloudiness)",
     "\tconst float tower = saturate((param.thickness - MC_TOWER_THICK_MIN) / max(MC_TOWER_THICK_MAX - MC_TOWER_THICK_MIN, 1.0f))",
@@ -517,11 +551,10 @@
    ]
   },
   {
-   "at": 1142,
+   "at": 1143,
    "remove": 0,
-   "ctx": "430823bb97381329",
+   "ctx": "915518b4e56ed3b7",
    "insert": [
-    "",
     "\t// MoodyClouds: lighting (the left half of the dev split screen keeps the vanilla light)",
     "\tg_McLit = (MC_LIGHTING > 0.5f && g_McVanilla < 0.5f) ? 1.0f : 0.0f;",
     "\t[branch] if (g_McLit > 0.5f)",
@@ -536,7 +569,22 @@
     "\t\tg_McPowder = MC_POWDER * lerp(1.0f, saturate(0.5f - 0.5f * cosVS), MC_POWDER_VIEW);",
     "\t\t// storm profiles set the sky lighting factor to 0, which leaves storm clouds as flat black patches",
     "\t\tg_McSkyAmb = max(skyLightingFactor, MC_SKY_FLOOR) * skyPhaseFunc * skylightRayleighInScatter;",
-    "\t}"
+    "\t}",
+    ""
+   ]
+  },
+  {
+   "at": 1156,
+   "remove": 2,
+   "ctx": "50557b18716d92c2",
+   "insert": [
+    "\t// MoodyClouds: virga: in storms the view march reaches below the cloud base (rain shafts in the distance)",
+    "\tconst float mcStorm = saturate((cloudThickness - MC_TOWER_THICK_MIN) / max(MC_TOWER_THICK_MAX - MC_TOWER_THICK_MIN, 1.0f))",
+    "\t\t* saturate((cloudiness - MC_TOWER_CLOUDINESS) * 5.0f);",
+    "\tg_McVirga = (g_McVanilla < 0.5f) ? MC_VIRGA * mcStorm : 0.0f;",
+    "\tconst float mcVirgaDepth = (g_McVirga > 0.0f) ? MC_VIRGA_DEPTH : 0.0f;",
+    "\tfloat2 intersection = vcGetIntersectionWithCloudLayer(nearPlanePosWS, camDir, cloudAltitude - mcVirgaDepth,",
+    "\t\tcloudThickness + mcVirgaDepth, sphereRadius, centerSphere);"
    ]
   },
   {
