@@ -57,7 +57,9 @@ def main():
         if idx is None:
             if not want:
                 continue
-            anchor = next(i for i, l in enumerate(lines) if re.match(r'\s*engine\\shadersbin\.pak', l, re.I))
+            anchor = next((i for i, l in enumerate(lines) if re.match(r'\s*engine\\shadersbin\.pak', l, re.I)), None)
+            if anchor is None:
+                sys.exit('%s has no engine\\shadersbin.pak line - add %s by hand' % (cfg, line))
             idx = anchor + 1
             while idx < len(lines) and lines[idx].strip().lower().startswith(('engine\\', OFF.lower())):
                 idx += 1

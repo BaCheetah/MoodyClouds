@@ -158,8 +158,9 @@ def main():
     print('MoodyClouds %s' % VERSION)
     print('- shader %s' % ('work/Clouds.cfx' if a.from_work else 'patch'))
     cfx = modded_cfx(game, a.from_work)
-    if b'#define MC_DEBUG_VIEW' in cfx and not re.search(rb'#define MC_DEBUG_VIEW\s+0', cfx):
-        sys.exit('MC_DEBUG_VIEW is not 0 - the release must not show the dev view')
+    m = re.search(rb'#define MC_DEBUG_VIEW\s+(\S+)', cfx)
+    if m and float(m.group(1).strip(b'()').rstrip(b'fF')) != 0:
+        sys.exit('MC_DEBUG_VIEW is %s, not 0 - the release must not show the dev view' % m.group(1).decode())
     print('- compiling with ShaderCacheGen')
     cfxb = compile_cfxb(modtools, cfx)
 
