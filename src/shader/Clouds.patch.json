@@ -59,8 +59,8 @@
    "insert": [
     "// MoodyClouds: view distance of the current sample (detail LOD); set by the view raymarch, 0 elsewhere (full detail)",
     "static float g_McDist = 0.0f;",
-    "// MoodyClouds: dev split screen (MC_DEBUG_VIEW 4): true = this pixel uses the vanilla density",
-    "static bool g_McVanilla = false;"
+    "// MoodyClouds: dev split screen (MC_DEBUG_VIEW 4): 1 = this pixel uses the vanilla density (float: CryFX drops static bools)",
+    "static float g_McVanilla = 0.0f;"
    ]
   },
   {
@@ -151,7 +151,7 @@
     "float GetCloudDensity(in float3 posWS, CloudGenParam param)",
     "{",
     "#if MC_SHAPE",
-    "\t[branch] if (g_McVanilla)",
+    "\t[branch] if (g_McVanilla > 0.5f)",
     "\t\treturn GetCloudDensityVanilla(posWS, param);",
     "\treturn McCloudDensity(posWS, param);",
     "#else",
@@ -261,7 +261,7 @@
    "ctx": "4d627e7238908cc6",
    "insert": [
     "\t// MoodyClouds: dev split screen, left half vanilla",
-    "\tg_McVanilla = MC_DEBUG_VIEW > 3.5f && float(DispatchThreadID.x) < vc.screenSize.x * 0.5f;"
+    "\tg_McVanilla = (MC_DEBUG_VIEW > 3.5f && float(DispatchThreadID.x) < vc.screenSize.x * 0.5f) ? 1.0f : 0.0f;"
    ]
   },
   {
