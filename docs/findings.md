@@ -65,8 +65,10 @@ What this means for the plan:
 - BohemianSkies does **not** bind its noise volume by path: its comment says the volume is bound through the engine's `VolCloudNoiseTex` (t6) by a weather mod setting `GlobalCloudNoiseVolumeTexture`. So the path binding is not proven by it.
 - Vanilla binds one texture by path (`VolCloudMiePhaseTex : register(t12) = "%ENGINE%/…/cloud_mie_phase_function.dds"`).
 - Two path-bound `Texture3D` declarations (`t14`, `t15`) failed in ShaderCacheGen: *resource McShapeTex at register 14 overlaps with resource McDetailTex at register 14* (the CryFX parser seems to reassign the slot of path-bound textures). With **one** path-bound volume (`McShapeTex`, t14) the build passes. The shader now samples that one volume at two tiles (billows + detail).
-- Whether the game actually loads it: `MC_DEBUG_VIEW 3` shows the R / G / B / A slices of the volume in the top left (black = not loaded).
-- Format of the generated volume: legacy DDS, A8R8G8B8, 128³, 8 mips, `DDSCAPS2_VOLUME`, 9.6 MB.
+- **In game the path-bound volume stayed black** (`MC_DEBUG_VIEW 3`, user check): the game does not load our own path-bound texture in this shader. Unknown why (vanilla's path-bound Mie LUT works; maybe only files the engine knows / preloads). Not pursued.
+- **What the engine binds instead**: `WHGame.dll` holds the default `%ENGINE%/EngineAssets/Textures/noise3d.dds` next to the level setting `GlobalCloudNoiseVolumeTexture` (absent in `mission_mission0.xml` → default). That file is the cloud noise `VolCloudNoiseTex` (t6). Vanilla: 64³, 8 bit alpha only (`.w` in every sampler).
+- Other users of `noise3d.dds`: `DeferredSnow.cfx` (frost variation, `.w`) and `TemplBeamProc.cfx` via `NOISE_3D_MAP` (`.a`). All read only alpha.
+- → MoodyClouds ships its own `EngineAssets/Textures/noise3d.dds` (our engine pak overrides `Engine.pak`): 128³ A8R8G8B8, our noise in RGB, the **user's vanilla alpha** (read from `Engine.pak` at build time, trilinearly upsampled 64³ → 128³; box-down comparison to vanilla: mean abs diff 0.0024, correlation 0.9994) in A. Vanilla users of the texture see the same noise. Check: `MC_DEBUG_VIEW 3` shows R / G / B / A slices of t6 (RGB black = our file not loaded).
 
 ## 5. Open
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.

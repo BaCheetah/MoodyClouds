@@ -1,13 +1,16 @@
-"""Generate the MoodyClouds noise volume (our own, deterministic) as uncompressed volume DDS files.
+"""Build the cloud noise volume of MoodyClouds as a replacement for the engine's EngineAssets/Textures/noise3d.dds.
 
-  python -I tools/make_noise.py [--out dist/noise] [--force]
+  python -I tools/make_noise.py [--game <KCD2 folder>] [--force]
 
-  moodyclouds_shape.dds   128^3 RGBA8, tiles in all three axes
-      R = Perlin-Worley (soft billows with cell structure), G/B/A = inverted Worley fBm at 4 / 8 / 16 cells
-  (the shader samples the same volume at a small tile for the fine detail: two path textures collided on one register)
-
-Format: legacy DDS header, A8R8G8B8, full mip chain, DDSCAPS2_VOLUME (the layout the engine loads for volume textures
-declared by path in a .cfx). Needs numpy. The files are build output (not committed); the build calls generate().
+The engine binds noise3d.dds as the volumetric cloud noise (default of GlobalCloudNoiseVolumeTexture, WHGame.dll) and
+a few other shaders read it (snow frost, light beams). All of them read only the alpha channel. Our file keeps the
+vanilla noise in A (read from the user's Engine.pak at build time, upsampled 64^3 -> 128^3, never committed) and adds
+our own tileable noise in RGB:
+  R = Perlin-Worley (soft billows inside a cell structure)
+  G = inverted Worley fBm at 4 / 8 / 16 cells (low frequency, erodes the billows)
+  B = inverted Worley fBm at 8 / 16 / 32 cells (fine detail at a small tile)
+Format: legacy DDS, A8R8G8B8, 128^3, full mip chain, DDSCAPS2_VOLUME. Needs numpy. Output: dist/noise/noise3d.dds.
+Path-bound textures of our own in Clouds.cfx were not loaded by the game (findings section 4).
 """
 import argparse
 import os
@@ -17,8 +20,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'noise')
-VERSION = 1   # bump when the noise changes (cached files are rebuilt)
-FILES = ('moodyclouds_shape.dds',)
+VERSION = 2   # bump when the noise changes (cached files are rebuilt)
+TEXTURE = 'EngineAssets/Textures/noise3d.dds'
 
 
 def grid(n):
@@ -112,31 +115,65 @@ def write_dds(path, vol):
             f.write(b[..., [2, 1, 0, 3]].tobytes())   # A8R8G8B8 = bytes B, G, R, A
 
 
-def shape_volume():
+def read_a8_volume(raw):
+    """Level 0 of a legacy 8-bit volume DDS -> (n, n, n) float in [0, 1]."""
+    _, size, flags, h, w, pitch, depth, mipc = struct.unpack('<4s7I', raw[:32])
+    bits = struct.unpack('<I', raw[88:92])[0]
+    assert raw[:4] == b'DDS ' and depth == h == w and bits == 8, 'unexpected noise3d.dds format'
+    n = w
+    return np.frombuffer(raw[128:128 + n ** 3], np.uint8).reshape(n, n, n).astype(np.float32) / 255.0
+
+
+def upsample2(v):
+    """Trilinear 2x upsampling with wrap (same look at the same normalised coordinates)."""
+    for axis in range(3):
+        prev, nxt = np.roll(v, 1, axis), np.roll(v, -1, axis)
+        out = np.stack([0.75 * v + 0.25 * prev, 0.75 * v + 0.25 * nxt], axis=axis + 1)
+        shape = list(v.shape)
+        shape[axis] *= 2
+        v = out.reshape(shape)
+    return v
+
+
+def own_channels():
     n = 128
-    w4, w8, w16 = (fbm(worley, n, c, 10 + c) for c in (4, 8, 16))
     p = stretch(fbm(perlin, n, 4, 7, octaves=4) * 0.5 + 0.5)
-    pw = stretch(w4 + p * (1.0 - w4))   # Perlin-Worley: billows inside the cell structure
-    return np.stack([pw, stretch(w4), stretch(w8), stretch(w16)], axis=-1)
+    w4, w8, w16, w32 = (worley(n, c, 10 + c) for c in (4, 8, 16, 32))
+    pw = stretch(w4 + p * (1.0 - w4))
+    low = stretch(w4 * 0.625 + w8 * 0.25 + w16 * 0.125)
+    fine = stretch(w8 * 0.625 + w16 * 0.25 + w32 * 0.125)
+    return pw, low, fine
 
 
-def generate(out=OUT, force=False):
-    """Write the volume into out (cached by VERSION) -> {file name: path}."""
+def read_vanilla(game):
+    import zipfile
+    with zipfile.ZipFile(os.path.join(game, 'Engine', 'Engine.pak')) as z:
+        return z.read(TEXTURE)
+
+
+def generate(game, out=OUT, force=False):
+    """Write dist/noise/noise3d.dds (cached by VERSION and the vanilla file) -> path."""
+    import hashlib
     os.makedirs(out, exist_ok=True)
-    stamp = os.path.join(out, 'version.txt')
-    paths = {f: os.path.join(out, f) for f in FILES}
-    fresh = os.path.exists(stamp) and open(stamp).read().strip() == str(VERSION) and all(map(os.path.exists, paths.values()))
-    if force or not fresh:
-        print('  generating noise volumes (v%d)' % VERSION)
-        write_dds(paths[FILES[0]], shape_volume())
-        open(stamp, 'w').write(str(VERSION))
-    return paths
+    vanilla = read_vanilla(game)
+    key = '%d %s' % (VERSION, hashlib.sha256(vanilla).hexdigest())
+    stamp, path = os.path.join(out, 'version.txt'), os.path.join(out, 'noise3d.dds')
+    if force or not (os.path.exists(path) and os.path.exists(stamp) and open(stamp).read().strip() == key):
+        print('  generating the noise volume (v%d)' % VERSION)
+        a = read_a8_volume(vanilla)
+        while a.shape[0] < 128:
+            a = upsample2(a)
+        pw, low, fine = own_channels()
+        write_dds(path, np.stack([pw, low, fine, a], axis=-1))
+        open(stamp, 'w').write(key)
+    return path
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
+    ap.add_argument('--game', default=os.environ.get('KCD2_GAME'))
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--force', action='store_true')
     a = ap.parse_args()
-    for name, p in generate(a.out, a.force).items():
-        print('%s %d bytes' % (p, os.path.getsize(p)))
+    p = generate(a.game, a.out, a.force)
+    print('%s %d bytes' % (p, os.path.getsize(p)))

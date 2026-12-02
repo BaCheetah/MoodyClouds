@@ -33,7 +33,6 @@ WORK = os.path.join(ROOT, 'work', 'Clouds.cfx')
 CFX = make_patch.CFX
 CFXB = 'Shaders/Cache/D3D12/clouds.cfxb'
 PAK_NAME = 'MoodyClouds.pak'
-TEXTURES = 'EngineAssets/Textures/'   # own noise volumes (tools/make_noise.py)
 SHADER_LIST = [l for l in open(os.path.join(ROOT, 'src', 'shader', 'ShaderList.txt'), encoding='utf-8').read().splitlines() if l]
 
 
@@ -129,9 +128,9 @@ def _run_shadercachegen(modtools):
     return open(out, 'rb').read()
 
 
-def write_textures(z):
-    for name, path in make_noise.generate().items():
-        z.write(path, TEXTURES + name)
+def write_textures(z, game):
+    """Our noise3d.dds (own noise in RGB, the user's vanilla noise in A), see tools/make_noise.py."""
+    z.write(make_noise.generate(game), make_noise.TEXTURE)
 
 
 def game_running():
@@ -170,7 +169,7 @@ def main():
     with zipfile.ZipFile(pak, 'w', zipfile.ZIP_STORED) as z:
         z.writestr(CFX, cfx)
         z.writestr(CFXB, cfxb)
-        write_textures(z)
+        write_textures(z, game)
     # the zip is extracted into the game folder: prefixed names, so the docs do not read as the game's own files
     for f in os.listdir(os.path.join(ROOT, 'release')):
         shutil.copyfile(os.path.join(ROOT, 'release', f), os.path.join(PKG, 'MoodyClouds_' + f))

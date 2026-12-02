@@ -144,7 +144,7 @@ def main():
         z.writestr(CFI, cfi)
         z.writestr(build.CFXB, cfxb)
         z.writestr(CFIB, cfib)
-        build.write_textures(z)
+        build.write_textures(z, game)
     print('- wrote %s' % pak)
     if a.no_install:
         return
