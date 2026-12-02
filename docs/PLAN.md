@@ -100,6 +100,8 @@ Order: get one fair-weather cumulus field right before touching storms.
 Check: screenshot tour, fair / cloudy / overcast at noon, compared to vanilla and BohemianSkies. User verdict per weather.
 
 ### Phase 3 — Light (L3, L4, L6, L9)
+Status 2026-12-02: items 1–4 are in (two octaves on top of the vanilla terms; the vanilla powder stays on the vanilla light because storm profiles get their darkness from it). Item 5 is a small `MC_SKY_FLOOR` for now. A/B in findings §5d. Items 6–8 are open.
+
 1. Dual-lobe HG with a tuned forward lobe; keep the vanilla Mie LUT as an option (A/B in the tuner).
 2. Multi-scattering octaves (3 octaves: extinction ×a^n, scattering ×b^n, phase g ×c^n) replacing the preservation lerp.
 3. Powder on the sun term only; ambient terms without powder (removes vanilla's dark rims).

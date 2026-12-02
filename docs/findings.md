@@ -90,6 +90,19 @@ User: "sieht jetzt schon echt geil aus".
 - `semicloudy_clear`: a cumulus field along the horizon and large single clouds, about vanilla's amount.
 - → Coverage settled for now. Open for Phase 3: the bodies are lit fairly flat (bright white puffs, little light/shadow variation across a cloud, no silver lining); the fine detail barely shows at the 1/3-resolution cloud image.
 
+### 5d. Phase 3 lighting, first A/B (day 51 18–20 h and storm, HDR off)
+- Light model (right half, `MC_LIGHTING 1`): dual-lobe HG sun phase instead of the Mie table, two sun octaves with weaker extinction, powder only on the sun light and fading towards the sun, an extra diffuse sky light graded by height. Vanilla gives cloud tops no sky light at all: its `skyShadow = lerp(preservation, 0, exp(-OT_up * att))` is 0 where nothing lies above.
+- `semicloudy_clear` / `cloudy_no_rain` afternoon to sunset: a clear win. Lit tops, shaded undersides, glowing orange rims at sunset, real volume. Vanilla looks flat and washed out next to it.
+- Night: our clouds show grey-blue in the moonlight, while vanilla's are nearly invisible.
+- Storm: flat salmon-pink and much brighter than vanilla's blue-grey with its dark structure. Causes:
+  - The sky-factor floor (1.5) lit the storm with the warm dawn sky in-scatter.
+  - Removing the powder from the non-sun light also hurt: storm profiles get their darkness from the vanilla powder (`powderFactor` 0.5).
+  - Fix: vanilla powder stays on the vanilla light, only our new diffuse term skips it, and `MC_SKY_FLOOR` went down to 0.3.
+- Second round after the fix (storm at dawn, fair weather at midday):
+  - Storm: as dark as vanilla, with the same blue-grey. On top it shows structure (shelf edges, layered undersides) and warm dawn light in thin spots. Vanilla is one flat sheet.
+  - Fair weather: crisp cumulus with lit tops and shaded bases, no dark rims. Vanilla shows soft, blurry blobs.
+  - User verdict: "pure Kunst am Gamehimmel". Phase 3 defaults settled for now.
+
 ## 6. Lightning (2026-12-02, offline)
 - `WHGame.dll`: *Lightning is enabled when lightningThreshold < rainIntensity* (`wh_env_LightningThreshold`), plus `wh_lightning_effect`, `wh_r_LightningIndoorsAttenMultiplier`, `wh_r_LightningIndoorsSceneDepthOffset`, "Volumetric Fog Lightning".
 - The flash is drawn by `HDRPostProcess.cfx` technique `FogPassWithLightning`: a glow around `LightningPos` (xyz world position, w indoor depth offset) with `LightningColSize` (rgb colour, w attenuation), integrated along the view ray in the fog pass. The cloud shader does not get these values; the glow already lies over the sky and clouds.

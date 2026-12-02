@@ -54,6 +54,37 @@
     "#define MC_DENSITY            2.0",
     "// MoodyClouds: extra density in storm towers (heavier, darker storm clouds)",
     "#define MC_STORM_DENSITY      1.5",
+    "// MoodyClouds: lighting: 1 = MoodyClouds light (phase, multiple scattering, powder, ambient), 0 = vanilla light (A/B)",
+    "#define MC_LIGHTING           1",
+    "// MoodyClouds: sun phase: 0 = vanilla Mie table, 1 = dual-lobe Henyey-Greenstein (silver lining towards the sun)",
+    "#define MC_PHASE              1.0",
+    "// MoodyClouds: forward lobe anisotropy (higher = brighter, tighter silver lining around the sun)",
+    "#define MC_PHASE_FWD          0.75",
+    "// MoodyClouds: back lobe anisotropy (negative = clouds facing away from the sun stay lit)",
+    "#define MC_PHASE_BACK         -0.25",
+    "// MoodyClouds: share of the back lobe in the phase mix",
+    "#define MC_PHASE_BACK_SHARE   0.25",
+    "// MoodyClouds: extra multiple-scattering octaves of the sun (0 = off): light that reaches deep into the cloud bodies",
+    "#define MC_MULTI_SCATTER      1.0",
+    "// MoodyClouds: octave n: energy MC_MS_A^n, extinction MC_MS_B^n, anisotropy MC_MS_C^n (keep A <= B)",
+    "#define MC_MS_A               0.5",
+    "#define MC_MS_B               0.5",
+    "#define MC_MS_C               0.5",
+    "// MoodyClouds: powder effect (dark sun-side skin) on the sun light only (vanilla darkens all light, which gave dark rims)",
+    "#define MC_POWDER             1.0",
+    "// MoodyClouds: how much the powder fades when looking towards the sun (1 = gone at the sun, 0 = everywhere)",
+    "#define MC_POWDER_VIEW        1.0",
+    "// MoodyClouds: diffuse sky light from above (vanilla gives cloud tops none), x sky light",
+    "#define MC_AMBIENT            0.6",
+    "// MoodyClouds: how fast the diffuse sky light fades under the cloud above a sample (x optical thickness)",
+    "#define MC_AMBIENT_ABSORB     0.3",
+    "// MoodyClouds: diffuse sky light at the cloud base (share of the top)",
+    "#define MC_SKY_BOTTOM         0.4",
+    "// MoodyClouds: ground bounce light at the cloud top (share of the base)",
+    "#define MC_GROUND_TOP         0.3",
+    "// MoodyClouds: minimum sky lighting factor of the diffuse sky light (storm profiles set 0); cloudy weather sets about",
+    "// 7.9. 1.5 washed storms out into flat pink at dawn (sky in-scatter colour), so keep it low",
+    "#define MC_SKY_FLOOR          0.3",
     "// MoodyClouds: tuning end",
     ""
    ]
@@ -66,7 +97,26 @@
     "// MoodyClouds: view distance of the current sample (detail LOD); set by the view raymarch, 0 elsewhere (full detail)",
     "static float g_McDist = 0.0f;",
     "// MoodyClouds: dev split screen (MC_DEBUG_VIEW 4): 1 = this pixel uses the vanilla density (float: CryFX drops static bools)",
-    "static float g_McVanilla = 0.0f;"
+    "static float g_McVanilla = 0.0f;",
+    "// MoodyClouds: lighting state of the current pixel, set by the monolithic kernel (0 elsewhere = vanilla light)",
+    "static float g_McLit = 0.0f;",
+    "static float g_McPowder = 0.0f;",
+    "static float3 g_McOct1 = 0.0f;",
+    "static float3 g_McOct2 = 0.0f;",
+    "static float3 g_McSkyAmb = 0.0f;",
+    "",
+    "// MoodyClouds: Henyey-Greenstein phase x 4 pi (1 = isotropic, same scale as the vanilla Mie table)",
+    "float McHG(in float cosT, in float g)",
+    "{",
+    "\tconst float g2 = g * g;",
+    "\treturn (1.0f - g2) / pow(max(1.0f + g2 - 2.0f * g * cosT, 1e-4f), 1.5f);",
+    "}",
+    "",
+    "// MoodyClouds: dual-lobe phase; gScale flattens it for the multiple-scattering octaves",
+    "float McPhase(in float cosT, in float gScale)",
+    "{",
+    "\treturn lerp(McHG(cosT, MC_PHASE_FWD * gScale), McHG(cosT, MC_PHASE_BACK * gScale), MC_PHASE_BACK_SHARE);",
+    "}"
    ]
   },
   {
@@ -164,6 +214,31 @@
     "#else",
     "\treturn GetCloudDensityVanilla(posWS, param);",
     "#endif"
+   ]
+  },
+  {
+   "at": 948,
+   "remove": 2,
+   "ctx": "a834e6407c001b33",
+   "insert": [
+    "\tfloat3 S;",
+    "\t[branch] if (g_McLit > 0.5f)",
+    "\t{",
+    "\t\t// MoodyClouds: sun octaves with weaker extinction (light deep inside the bodies), view-dependent powder on the",
+    "\t\t// sun light, the vanilla powder on the vanilla light (storm profiles get their darkness from it), and a diffuse",
+    "\t\t// height-graded sky light without powder (vanilla cloud tops get no sky light: dark rims)",
+    "\t\tSSunLow += sigmaS * (pow(shadow, MC_MS_B) * g_McOct1 + pow(shadow, MC_MS_B * MC_MS_B) * g_McOct2);",
+    "\t\tconst float hc = saturate((samplePosWS.z + cloudGenParam.baseOffset.z) / max(cloudGenParam.thickness, 1.0f));",
+    "\t\tconst float skyVis = lerp(MC_SKY_BOTTOM, 1.0f, hc) * exp(-opticalThickness.y * MC_AMBIENT_ABSORB);",
+    "\t\tSGround *= lerp(1.0f, MC_GROUND_TOP, hc);",
+    "\t\tS = SSunLow * lerp(1.0f, powderEffect, g_McPowder) + (SSunHigh + SSky + SGround) * powderEffect",
+    "\t\t\t+ sigmaS * MC_AMBIENT * skyVis * g_McSkyAmb;",
+    "\t}",
+    "\telse",
+    "\t{",
+    "\t\tS = SSunLow + SSunHigh + SSky + SGround;",
+    "\t\tS *= powderEffect;",
+    "\t}"
    ]
   },
   {
@@ -269,6 +344,28 @@
    "insert": [
     "\t// MoodyClouds: dev split screen, left half vanilla",
     "\tg_McVanilla = (MC_DEBUG_VIEW > 3.5f && float(DispatchThreadID.x) < vc.screenSize.x * 0.5f) ? 1.0f : 0.0f;"
+   ]
+  },
+  {
+   "at": 1142,
+   "remove": 0,
+   "ctx": "430823bb97381329",
+   "insert": [
+    "",
+    "\t// MoodyClouds: lighting (the left half of the dev split screen keeps the vanilla light)",
+    "\tg_McLit = (MC_LIGHTING > 0.5f && g_McVanilla < 0.5f) ? 1.0f : 0.0f;",
+    "\t[branch] if (g_McLit > 0.5f)",
+    "\t{",
+    "\t\tconst float cosVS = dot(camDir, sunLightDir.xyz);",
+    "\t\tconst float sunScale = sunSingleScatterFactor * normalizeFactor;",
+    "\t\tconst float3 phaseMc = lerp(fMiePhase, McPhase(cosVS, 1.0f) * sunScale, MC_PHASE);",
+    "\t\tcSunLight = (shadeColorFromSun.xyz * phaseMc) + cSunLowMultiScatter;",
+    "\t\tg_McOct1 = shadeColorFromSun.xyz * (sunScale * MC_MULTI_SCATTER * MC_MS_A * McPhase(cosVS, MC_MS_C));",
+    "\t\tg_McOct2 = shadeColorFromSun.xyz * (sunScale * MC_MULTI_SCATTER * MC_MS_A * MC_MS_A * McPhase(cosVS, MC_MS_C * MC_MS_C));",
+    "\t\tg_McPowder = MC_POWDER * lerp(1.0f, saturate(0.5f - 0.5f * cosVS), MC_POWDER_VIEW);",
+    "\t\t// storm profiles set the sky lighting factor to 0, which leaves storm clouds as flat black patches",
+    "\t\tg_McSkyAmb = max(skyLightingFactor, MC_SKY_FLOOR) * skyPhaseFunc * skylightRayleighInScatter;",
+    "\t}"
    ]
   },
   {
