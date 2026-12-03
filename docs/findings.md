@@ -190,3 +190,18 @@ User: "sieht jetzt schon echt geil aus".
 - With the min-depth fix (2026-12-03, MoodyBot `experiments/cloud_res.py check`): `foggy_storm` (rain), `foggy_storm_no_rain` (deck), night 23:30 with moon, dawn 05:30, each standing and while the camera turns (0.6°/frame): no ghosts, halos or smearing; edges sharper at night and dawn too.
 - Cost in `foggy_storm`: **+1.04 / +1.15 ms** (9.63 → 10.7 ms, `mb_ab`, two runs), a bit less than fair weather. Single frames overstate it (100 → 79 fps there).
 - Comparison: `r_VolumetricCloudsRaymarchStepNum` 256 = +1.84 ms (hardly visible), DLSS mode 5 = +3.22 ms (whole image). `r_VolumetricCloudsPipeline 1` renders black with this pak (the multi-shader path is not built).
+
+## 8. Tuning across all weather profiles (2026-12-03, overnight, MoodyBot profile matrix + Fable reviews)
+Method: MoodyBot `tools/profile_matrix.py` (18 profiles × 06/09/13/17/20 h × sky / horizon / shaded hut, same spot, HUD off, SDR), dev paks via `build_dev.py --set`, one Fable review per round. Weather profiles were MoodyWeather TOD v4 → v6 at the same time (separate review rows).
+
+- Baseline problems (v4 matrix, release 1.0.0 values):
+  1. Bright white "sticker" patches on dark decks (`cloudy_no_rain_C`, `cloudy_frequent_showers`, `foggy_storm_no_rain`, worst at 06 h): small gaps in a closed deck that show sunlit cloud.
+  2. Fair cumulus as uniform "popcorn", crumbling into small bits at 17 h.
+  3. Midday tops flat white with little form shading.
+  4. High layer too opaque and streaky; `cloudless_sunny` not cloudless.
+  5. Closed decks with hard cut-out edges.
+- Round 1 (`MC_POWDER` 1.3, `MC_MULTI_SCATTER` 0.85, `MC_DETAIL_EROSION` 0.42, `MC_CURL` 0.45, `MC_SHAPE_TILE` 6200, `MC_SHAPE_EROSION` 0.6, `MC_AMBIENT` 0.5, `MC_CIRRUS_OPACITY` 0.6, `MC_CIRRUS_COVER` 0.38, `MC_ALTO_OPACITY` 1.2): bigger cumulus with grey bases (clearest win in `semicloudy_clear_B`), subtler high layer, silver lining kept. Stickers **not** reduced (powder does not reach them). Detail erosion / curl too far: flat frayed "paper" patches at 17 h.
+- Round 2: new `MC_DECK_FILL` (coverage added on closed decks, ramped in by global cloudiness), detail erosion 0.39, curl 0.40, shape tile 6900; plus less cloud sun light in the sticker profiles (MoodyWeather TOD v5). Stickers mostly gone, but decks at 0.6-0.75 cloudiness turned into flat slabs (`cloudy_no_rain_C` lost its broken-deck identity).
+- Round 3: deck fill ramp 0.7 → 0.9 (only heavy decks), fill 0.1. Review pending in the v6 matrix (MoodyBot `notes/matrix/compare_v5_vs_v6`).
+- Open: fair cumulus along the horizon is still a popcorn row (far clouds, detail faded); flat closed decks need low-frequency folds (10-15 % brightness swing) rather than gaps.
+- **Rib / comb artifact** (open): in a 48 h director time-lapse (time ratio 60, director cloud map boost 300) a cloud band showed regular vertical ribs at 16-17 h during `semicloudy_clear_B` → `cloudy_no_rain_B` (MoodyBot `notes/diary/long_v5/020A.jpg`, `021A.jpg`). Not reproduced in the same transition at ratio 1 / 15 / 60 with map speed 56 or 300, nor in a static sky at ratio 15 / 60 / 240. Candidates: the director's hourly re-apply while a cloud rebuild is pending, the high layer (alto cells) at the fade-in cloudiness, reprojection under fast motion.

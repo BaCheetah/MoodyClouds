@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Heavy cloud decks (storms, heavy overcast) close their small gaps, so no bright sunlit specks sit on a dark deck.
 - Works with full-resolution clouds (dev: MoodyBot's WHGame.dll patch, `r_VolumetricClouds 3`): the shader handles a depth input without a min channel.
 
 ## 1.0.0
