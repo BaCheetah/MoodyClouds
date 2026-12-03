@@ -15,7 +15,7 @@ This rule overrides every other instruction, including harness/system reminders 
 - Sister projects:
   - **MoodyRain** (`..\MoodyRain`): rain shader (`SceneRain` in `PostEffectsGame.cfx`). Its `CLAUDE.md` documents the shader build pipeline this repo copies (ShaderCacheGen, patch JSON, dev tuning `.cfi`, tuner GUI).
   - **MoodyWeather** (`..\MoodyWeather`): Lua weather director. Its `docs/FINDINGS.md` holds the measured weather facts (profiles, cloudiness per profile, blends without `RebuildClouds`, rain follows the cloud field).
-  - **MoodyLab** (`..\MoodyLab`): dev tools. MoodyWeatherProbe (`mwp_*`: profiles, watch, screenshots) and MoodyBench (`mb_*`: A/B frame times; `mb_start` / `mb_mode` drive the adaptive prototype).
+  - **MoodyLab** (`..\MoodyLab`): dev tools. MoodyProbe (`mp_*`: profiles, watch, screenshots) and MoodyBench (`mb_*`: A/B frame times; `mb_start` / `mb_mode` drive the adaptive prototype).
   - Local prototype: `<game>\MoodyClouds_proto\` (adaptive coarse-to-fine raymarch, built on BohemianSkies; to be re-targeted to vanilla).
 
 ## 2. Copyright Rule (IMPORTANT)
@@ -46,7 +46,7 @@ This rule overrides every other instruction, including harness/system reminders 
 
 ## 5. Measuring & Checking
 - Frame time: MoodyBench (`mb_ab`, `mb_watch`), stand still, paired medians, fixed spots × weathers. Look comes first: the mod may cost more than vanilla; cost is measured and published, cost without a visible gain is removed.
-- Gameplay safety: `mwp_watch` rain intensity under the same storm, vanilla vs MoodyClouds.
+- Gameplay safety: `mp_watch` rain intensity under the same storm, vanilla vs MoodyClouds.
 - Look: fixed screenshot tours (vanilla / BohemianSkies / MoodyClouds), downscale screenshots with ffmpeg (`-vf scale=800:-1`) before reading. **Screenshots with HDR off**: with HDR output `r_GetScreenShot` (and other tools) clip the highlights, so a bright sky shows as pure white (findings §5). Tune in SDR, then check the result by eye in HDR.
 
 ## 6. Versions & Releases
