@@ -112,6 +112,7 @@ Output: `dist/package/` (unpacked release) and `dist/MoodyClouds-<version>.zip`.
 | `src/shader/Clouds.patch.json` | Shader patch (MoodyClouds lines only) |
 | `src/shader/ShaderList.txt` | `clouds` combinations compiled by ShaderCacheGen |
 | `tools/build.py` | Full build: patch, ShaderCacheGen, noise texture, pak + zip |
+| `tools/_moodykit/` | Shared build pipeline, a generated copy of the MoodySuite toolkit (edit it there, not here) |
 | `tools/make_patch.py` | Dev tool: regenerate the patch from a vanilla and a modded `.cfx` |
 | `tools/build_dev.py` | Dev build with the look values in a loose, tunable `MoodyCloudsTuning.cfi` |
 | `tools/make_noise.py` | Generates the cloud noise volume (`noise3d.dds`) |
