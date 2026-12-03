@@ -4,7 +4,7 @@ Volumetric cloud overhaul for *Kingdom Come: Deliverance II* (PC, CryEngine / D3
 
 Goal in one line: **the most beautiful clouds KCD2 has seen** — crisp, sunlit cumulus on fair days, a heavy low deck on grey days, dark towering storm cells that the director's `brewing → storm → passing` chain can be seen arriving and leaving. **Look comes first; the mod may cost frame time** (decision 2026-12-02). Performance work only keeps the cost reasonable and the image stable, it does not gate features.
 
-Sources used for this plan: MoodyRain `CLAUDE.md` + `CHANGELOG.md`, MoodyWeather `CLAUDE.md`, `docs/PLAN.md`, `docs/findings-phase0.md` (§ numbers below refer to it), MoodyLab `CLAUDE.md` / `README.md`, the local prototype `<game>\MoodyClouds_proto\` and the vanilla `Clouds.cfx` from the KCD2 Mod Tools.
+Sources used for this plan: MoodyRain `CLAUDE.md` + `CHANGELOG.md`, MoodyWeather `CLAUDE.md`, `docs/PLAN.md`, `docs/FINDINGS.md` (§ numbers below refer to it), MoodyLab `CLAUDE.md` / `README.md`, the local prototype `<game>\MoodyClouds_proto\` and the vanilla `Clouds.cfx` from the KCD2 Mod Tools.
 
 ---
 
@@ -63,7 +63,7 @@ Non-goals: changing which weather happens (MoodyWeather), colour grading (MoodyL
 ## 3. Phases
 
 ### Phase 0 — Spikes
-Run with the MoodyLab tools; results go into `docs/findings.md` with numbers.
+Run with the MoodyLab tools; results go into `docs/FINDINGS.md` with numbers.
 Status (2026-12-02): **S3 ✅** only the monolithic kernel runs (findings §1). **S2 dropped**: a real cfxb builds in ~10 s (findings §2). S5 first two points ✅ (findings §3), full tour pending. S6 in progress (findings §4: one path-bound volume compiles, two collide). S1, S4, S7 open.
 
 Phase 2 status (2026-12-02): coverage matches vanilla per weather after three split-screen rounds (findings §5); shapes approved by the user ("sieht jetzt schon echt geil aus"). Still open in Phase 2: detail visibility at 1/3 resolution, wind shear, drift-in check. Earlier: first shape build (`MC_SHAPE 1`, own 128³ noise volume, billow + detail erosion, flat bases, rounded heads, storm towers with anvils, detail LOD by distance) installed for the first in-game look; `MC_SHAPE 0` = vanilla density for A/B.

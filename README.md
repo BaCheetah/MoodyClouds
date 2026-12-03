@@ -116,7 +116,7 @@ Output: `dist/package/` (unpacked release) and `dist/MoodyClouds-<version>.zip`.
 | `tools/build_dev.py` | Dev build with the look values in a loose, tunable `MoodyCloudsTuning.cfi` |
 | `tools/make_noise.py` | Generates the cloud noise volume (`noise3d.dds`) |
 | `tools/pakcfg.py` | Dev tool: switch `pak.cfg` between vanilla, MoodyClouds and Bohemian Skies |
-| `docs/PLAN.md`, `docs/findings.md` | Plan and measured facts |
+| `docs/PLAN.md`, `docs/FINDINGS.md` | Plan and measured facts |
 | `release/` | Readme shipped in the zip (as `MoodyClouds_README.txt`, next to `MoodyClouds_CHANGELOG.md`) |
 
 No Warhorse game files are stored in this repository.
