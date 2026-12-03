@@ -36,6 +36,14 @@ PAK_NAME = 'MoodyClouds.pak'
 SHADER_LIST = [l for l in open(os.path.join(ROOT, 'src', 'shader', 'ShaderList.txt'), encoding='utf-8').read().splitlines() if l]
 
 
+def zip_name(mod):
+    """'<mod>-<VERSION>.zip' only when the newest CHANGELOG.md section is that version; with changes after the
+    release ('## Unreleased' on top) '<mod>-<VERSION>-unreleased.zip', so a dev build never overwrites the
+    zip of the released version."""
+    heads = [l.strip() for l in open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8') if l.startswith('## ')]
+    return '%s-%s%s.zip' % (mod, VERSION, '' if heads and heads[0] == '## ' + VERSION else '-unreleased')
+
+
 def read_pak(path, name):
     with zipfile.ZipFile(path) as z:
         for info in z.infolist():
@@ -59,8 +67,12 @@ def apply_patch(vanilla_raw, patch=None):
     return nl.join(lines).encode('utf-8')
 
 
+def vanilla_cfx(game):
+    return read_pak(os.path.join(game, 'Engine', 'Shaders.pak'), CFX)
+
+
 def modded_cfx(game, from_work=False):
-    vanilla = read_pak(os.path.join(game, 'Engine', 'Shaders.pak'), CFX)
+    vanilla = vanilla_cfx(game)
     if not from_work:
         return apply_patch(vanilla)
     if hashlib.sha256(vanilla).hexdigest() != json.load(open(PATCH, encoding='utf-8'))['vanilla_sha256']:
@@ -69,18 +81,38 @@ def modded_cfx(game, from_work=False):
     return raw if b'\r\n' in raw else raw.replace(b'\n', b'\r\n')
 
 
-def compile_cfxb(modtools, cfx_bytes, extra=None):
+SHADER_STAMP = '.moody_shaders_from_pak'   # shared with MoodyRain: same folder, same meaning
+
+
+def prepare_shader_set(modtools):
+    """The full shader set ShaderCacheGen compiles against, unpacked from the mod tools' own Shaders.pak. Unpacked
+    again whenever that pak changes (mod tools update), so the includes never lag behind the pak."""
+    engine = os.path.join(modtools, 'Engine')
+    pak = os.path.join(engine, 'Shaders.pak')
+    st = os.stat(pak)
+    key = '%d %d' % (st.st_size, int(st.st_mtime))
+    stamp = os.path.join(engine, 'Shaders', SHADER_STAMP)
+    if os.path.isdir(os.path.join(engine, 'Shaders', 'HWScripts')) and os.path.exists(stamp) \
+            and open(stamp).read().strip() == key:
+        return
+    print('  unpacking the full shader set into the mod tools (required by ShaderCacheGen)')
+    with zipfile.ZipFile(pak) as z:
+        z.extractall(engine)
+    open(stamp, 'w').write(key)
+
+
+def compile_cfxb(modtools, cfx_bytes, vanilla_bytes, extra=None):
     """Compile with the official mod tools (ShaderCacheGen) and return clouds.cfxb.
+    vanilla_bytes = the game's vanilla Clouds.cfx. The mod tools must hold the same one (else their shader set
+    belongs to another game version); it is written back after the compile.
     extra: {relative engine path: bytes} files placed next to the shader set during the compile (dev includes)."""
-    shaders = os.path.join(modtools, 'Engine', 'Shaders')
-    if not os.path.isdir(os.path.join(shaders, 'HWScripts')):
-        print('  unpacking the full shader set into the mod tools (required by ShaderCacheGen)')
-        with zipfile.ZipFile(os.path.join(modtools, 'Engine', 'Shaders.pak')) as z:
-            z.extractall(os.path.join(modtools, 'Engine'))
+    prepare_shader_set(modtools)
     target = os.path.join(modtools, 'Engine', *CFX.split('/'))
-    backup = target + '.moodyclouds_backup'
-    if not os.path.exists(backup):
-        shutil.copyfile(target, backup)
+    if open(target, 'rb').read() != vanilla_bytes:
+        if read_pak(os.path.join(modtools, 'Engine', 'Shaders.pak'), CFX) != vanilla_bytes:
+            sys.exit('The KCD2 Mod Tools have another Clouds.cfx than your game (game patch?): update the mod tools, '
+                     'so ShaderCacheGen compiles against the shader set of your game version.')
+        print('  the mod tools held a modded Clouds.cfx (interrupted build): restored')
     placed = []
     open(target, 'wb').write(cfx_bytes)
     try:
@@ -90,7 +122,7 @@ def compile_cfxb(modtools, cfx_bytes, extra=None):
             placed.append(p)
         return _run_shadercachegen(modtools)
     finally:
-        shutil.copyfile(backup, target)   # keep the mod tools' shader set vanilla between builds
+        open(target, 'wb').write(vanilla_bytes)   # keep the mod tools' shader set vanilla between builds
         for p in placed:
             os.remove(p)
 
@@ -110,9 +142,14 @@ def _run_shadercachegen(modtools):
 
     cfg = os.path.join(modtools, 'system.cfg')
     cfg_backup = cfg + '.moodyclouds_backup'
-    if not os.path.exists(cfg_backup):
-        shutil.copyfile(cfg, cfg_backup)
-    shutil.copyfile(os.path.join(ROOT, 'tools', 'shadercachegen_system.cfg'), cfg)
+    ours = open(os.path.join(ROOT, 'tools', 'shadercachegen_system.cfg'), 'rb').read()
+    if open(cfg, 'rb').read() == ours:
+        # an earlier build was killed before it could restore: the backup still holds the user's file
+        if not os.path.exists(cfg_backup):
+            sys.exit('%s is the ShaderCacheGen config and there is no backup of yours: restore it first' % cfg)
+    else:
+        shutil.copyfile(cfg, cfg_backup)   # fresh every build, so later edits of the mod tools' system.cfg stay
+    open(cfg, 'wb').write(ours)
     try:
         exe = os.path.join(modtools, 'Tools', 'ShaderCacheGen', 'ShaderCacheGen.exe')
         subprocess.run([exe, '/PrecacheShaderList', '-remoteShaderCompilerIp', '127.0.0.1'],
@@ -162,7 +199,7 @@ def main():
     if m and float(m.group(1).strip(b'()').rstrip(b'fF')) != 0:
         sys.exit('MC_DEBUG_VIEW is %s, not 0 - the release must not show the dev view' % m.group(1).decode())
     print('- compiling with ShaderCacheGen')
-    cfxb = compile_cfxb(modtools, cfx)
+    cfxb = compile_cfxb(modtools, cfx, vanilla_cfx(game))
 
     shutil.rmtree(PKG, ignore_errors=True)
     os.makedirs(os.path.join(PKG, 'Engine'))
@@ -176,7 +213,7 @@ def main():
         shutil.copyfile(os.path.join(ROOT, 'release', f), os.path.join(PKG, 'MoodyClouds_' + f))
     shutil.copyfile(os.path.join(ROOT, 'CHANGELOG.md'), os.path.join(PKG, 'MoodyClouds_CHANGELOG.md'))
 
-    out_zip = os.path.join(DIST, 'MoodyClouds-%s.zip' % VERSION)
+    out_zip = os.path.join(DIST, zip_name('MoodyClouds'))
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as z:
         for dirpath, _, files in os.walk(PKG):
             for f in files:

@@ -66,6 +66,21 @@ def set_values(text, values):
     return '\n'.join(out), sorted(set(values) - seen)
 
 
+def preprocessor_names(cfx_text):
+    """MC_* names used in #if / #elif lines: the preprocessor only takes integers there (1, not 1.0f)."""
+    names = set()
+    for l in cfx_text.replace('\r\n', '\n').split('\n'):
+        if re.match(r'\s*#\s*(if|elif)\b', l):
+            names.update(re.findall(r'\bMC_\w+', l))
+    return names
+
+
+def check_integers(cfi_text, names):
+    """-> list of 'NAME=value' for preprocessor values that are not plain integers."""
+    return ['%s=%s' % (k, v) for k, v in read_values(cfi_text).items()
+            if k in names and not re.fullmatch(r'\(?-?\d+\)?', v)]
+
+
 def merge_tuning(release_cfi, loose_cfi):
     """Release layout with the loose file's values where the name still exists -> (text, added, dropped)."""
     loose = read_values(loose_cfi)
@@ -123,7 +138,10 @@ def main():
         cfi_text, unknown = set_values(cfi_text, dict(s.split('=', 1) for s in a.set))
         if unknown:
             sys.exit('unknown tuning values: %s' % unknown)
-    cfi = cfi_text.replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8')
+    bad = check_integers(cfi_text, preprocessor_names(cfx.decode('utf-8')))
+    if bad:
+        sys.exit('these values switch code with #if and must be integers (e.g. 1, not 1.0f): %s' % ', '.join(bad))
+    cfi =cfi_text.replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8')
 
     # includes are compiled into their own binary (moodycloudstuning.cfib) that the cfxb references: without it in
     # the pak the whole shader fails in game (MoodyRain: black scene)
@@ -131,7 +149,7 @@ def main():
     if os.path.exists(cfib_out):
         os.remove(cfib_out)
     print('- compiling with ShaderCacheGen')
-    cfxb = build.compile_cfxb(modtools, cfx, {CFI: cfi})
+    cfxb = build.compile_cfxb(modtools, cfx, build.vanilla_cfx(game), {CFI: cfi})
     if not os.path.exists(cfib_out):
         sys.exit('ShaderCacheGen did not write %s - the dev pak would break the clouds' % cfib_out)
     cfib = open(cfib_out, 'rb').read()
