@@ -279,3 +279,11 @@ Seen in the §10 series: under `foggy_storm_no_rain` (15 h), bright vertical str
 - Fix: the march keeps the vanilla layer. In storms a virga stretch is put in front of it, from `MC_VIRGA_NEAR0` (2.5 km) to at most 30 km (`MC_VIRGA_FAR1`) or the vanilla start, and the empty gap up to the vanilla start is skipped (the march runs in a distance without the gap; haze and fog distance use the real step). The virga density also fades out between 15 and 30 km (`MC_VIRGA_FAR0/1`).
 - Result (`MC_CURVE 1` and the default 40): image brightness back to the virga-off level (median 43.5 nits); the comb is gone; under the deck there is a soft veil with faint shafts, which also covers the ochre world edge. Not checked: a storm with a high base, near storm cells (2.5–15 km), cost.
 
+## 12. The flat ochre band at the world edge is vanilla (2026-12-04, in game, OBS source screenshots via MoodyLab `tools/obs_ws.py shot --pq`)
+Setup: Kuttenberg, a free camera on the slope above the road, looking at Kutna Hora (the terrain ends behind the city), 19.4 h `semicloudy_clear`, HDR on, OBS source screenshots decoded as PQ. Shots with the MoodyClouds dev pak (`MC_CURVE 40`), then with the Moody paks off in `pak.cfg` (restart; pak hashes unchanged).
+- Behind Kutna Hora the terrain ends. Below the horizon line there is no geometry, only the haze / background colour (ochre at this hour). Above the horizon of its planet sphere the volumetric cloud pass draws the sky and the clouds and stops there: a straight, hard edge between the ochre plane and the blue sky.
+- `r_VolumetricClouds 0`: no edge; haze and sky blend into one warm gradient (p99 139 nits instead of 443).
+- Vanilla `Clouds.cfx`: the same band and the same hard edge. Not caused by MoodyClouds.
+- `MC_CURVE 40`: the edge sits about 18 px lower (1280 px wide view), the band is thinner; low far clouds cover parts of it (§10).
+- The engine switches that could hide the plane (`e_Fog`, `e_Terrain`, `e_SkyBox`, `e_WaterOcean`, `e_MaxViewDistance`) are locked in the release build.
+- Idea (not tried): in the cloud kernel, do not cut at the planet horizon; for view rays a little below it, fade the sky / haze result out over ~0.5–1° (or extend the horizon haze downwards) so the plane takes the sky colour at the line. Check the cost, and that terrain silhouettes in front stay sharp (depth test).
