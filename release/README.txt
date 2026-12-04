@@ -1,9 +1,10 @@
 MoodyClouds - volumetric clouds that read as real weather, for Kingdom Come: Deliverance II
-https://github.com/BaCheetah/MoodyClouds
+Nexus:  https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106
+Source: https://github.com/BaCheetah/MoodyClouds
 
 Best together with its sister mods MoodyWeather (weather changes) and MoodyRain (rain drops):
-https://github.com/BaCheetah/MoodyWeather
-https://github.com/BaCheetah/MoodyRain
+MoodyWeather: https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108
+MoodyRain:    https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064
 
 INSTALL
   1. Extract this zip into your KCD2 game folder (the folder that contains Bin, Data and Engine),
@@ -39,3 +40,6 @@ NOTES
   - The line must come after engine\shadersbin.pak, otherwise the vanilla shader wins.
   - Do not combine with other mods that replace Clouds.cfx or EngineAssets\Textures\noise3d.dds
     (e.g. Bohemian Skies).
+  - Developed and tested with "KCD2 - Native DLSS Frame Generation" by chronicallybored
+    (recommended for FPS headroom):
+    https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942

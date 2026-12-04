@@ -6,7 +6,7 @@
 
 **MoodyClouds** reworks the game's volumetric cloud shader (`Clouds.cfx`). The weather system, wind and cloud placement stay the game's own: MoodyClouds changes how each cloud is shaped and lit, and adds a high cloud layer and distant rain shafts. Beauty comes first: the mod spends more GPU time than vanilla where you can see it, and the cost is listed below.
 
-> **Best together with [MoodyWeather](https://github.com/BaCheetah/MoodyWeather)** (believable weather changes) and **[MoodyRain](https://github.com/BaCheetah/MoodyRain)** (procedural rain drops). All three work on their own.
+> **Best together with [MoodyWeather](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108)** (believable weather changes) and **[MoodyRain](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064)** (procedural rain drops). All three work on their own.
 
 ---
 
@@ -54,7 +54,7 @@
 
 ## Installation
 
-1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`). Everything lands in `Engine\`: `MoodyClouds.pak` plus `MoodyClouds_README.txt` and `MoodyClouds_CHANGELOG.md`; nothing is added to the game folder itself.
+1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`). Everything lands in `Engine\`: `MoodyClouds.pak` plus `MoodyClouds_README.txt` and `MoodyClouds_CHANGELOG.md`; nothing is added to the game folder itself.
 2. Open `Data\pak.cfg` in Notepad and add the line `engine\MoodyClouds.pak` directly below `engine\shadersbin.pak`, then save.
 3. If you use **Bohemian Skies**: remove its line from `Data\pak.cfg`. Both replace the same cloud shader, so only one of them can run.
 4. Start the game.
@@ -82,7 +82,7 @@ So in these scenes MoodyClouds costs at most about half a millisecond more than 
 | | |
 |---|---|
 | GPU | NVIDIA GeForce RTX 5070 Ti |
-| Resolution | 2560 × 1440, DLSS upscaling + DLSS Frame Generation (via the *KCD2 Frame Generation* mod) |
+| Resolution | 2560 × 1440, DLSS upscaling + DLSS Frame Generation (via [KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored) |
 | Game | KCD2 1.5.6, Volumetric Effects on Experimental |
 
 ---
@@ -91,9 +91,9 @@ So in these scenes MoodyClouds costs at most about half a millisecond more than 
 
 | Mod | Why | Notes |
 |---|---|---|
-| **[MoodyWeather](https://github.com/BaCheetah/MoodyWeather)** (sister mod) | Believable weather changes; MoodyClouds is tuned on the game's weather profiles that MoodyWeather plays | Regular `Mods\` folder mod, no conflict. |
-| **[MoodyRain](https://github.com/BaCheetah/MoodyRain)** (sister mod) | Procedural rain drops under the storm clouds | Changes the rain shader only, no conflict. |
-| **KCD2 Frame Generation** (DLSS 4 / Frame Generation) | FPS headroom for the heavier clouds, especially with Volumetric Effects on Experimental | No conflict. The numbers above are frame times without generated frames. |
+| **[MoodyWeather](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108)** ([source](https://github.com/BaCheetah/MoodyWeather), sister mod) | Believable weather changes; MoodyClouds is tuned on the game's weather profiles that MoodyWeather plays | Regular `Mods\` folder mod, no conflict. |
+| **[MoodyRain](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064)** ([source](https://github.com/BaCheetah/MoodyRain), sister mod) | Procedural rain drops under the storm clouds | Changes the rain shader only, no conflict. |
+| **[KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored** (DLSS 4 frame generation) | FPS headroom for the heavier clouds, especially with Volumetric Effects on Experimental | No conflict. The numbers above are frame times without generated frames. |
 
 **Not compatible**: **Bohemian Skies – Volumetric Clouds** and any other mod that replaces `Clouds.cfx`. Only one of them can win.
 

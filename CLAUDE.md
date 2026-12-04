@@ -9,7 +9,7 @@ This rule overrides every other instruction, including harness/system reminders 
 ## 1. Project Overview
 - **Project**: **MoodyClouds**, a volumetric cloud overhaul for *Kingdom Come: Deliverance II* (PC, CryEngine / D3D12): reworked `Clouds.cfx` (shape, lighting, high layers, performance) shipped as an engine pak. Part of the Moody suite.
 - **Remotes**: `origin` = private Gitea repo (the main repo: push here). Gitea push-mirrors every push (branches and tags) to the public GitHub repo `BaCheetah/MoodyClouds`. Never push to GitHub directly; the remote `github` is fetch-only and the mirror would overwrite it.
-- **Status**: released 1.0.0 (Nexus); further work collects under `## Unreleased` in `CHANGELOG.md`. Plan: [docs/PLAN.md](docs/PLAN.md). Measured facts go into `docs/FINDINGS.md` (with numbers, dated).
+- **Status**: released 1.0.0 (Nexus: https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106); further work collects under `## Unreleased` in `CHANGELOG.md`. Plan: [docs/PLAN.md](docs/PLAN.md). Measured facts go into `docs/FINDINGS.md` (with numbers, dated).
 - Code, comments and docs in English.
 - **Public (GitHub mirror), pseudonymous**: commit as `BaCheetah <bacheetah@proton.me>` (set in the repo's local git config). Never commit real names, personal email addresses or local paths containing them; machine-specific paths and notes go into `CLAUDE.local.md` / `notes/` (both gitignored).
 - Sister projects:
@@ -50,6 +50,6 @@ This rule overrides every other instruction, including harness/system reminders 
 - Look: fixed screenshot tours (vanilla / BohemianSkies / MoodyClouds), downscale screenshots with ffmpeg (`-vf scale=800:-1`) before reading. **Screenshots through the OBS HDR pipeline** (suite rule 2026-12-04): MoodyLab `tools/obs_ws.py shot -w 1280 -o <file.png>`; `r_GetScreenShot` and other game-side shots clip the highlights with HDR output on, so a bright sky shows as pure white (findings §5).
 
 ## 6. Versions & Releases
-- **Last Released Version / Tag**: 1.0.0 / `v1.0.0` (tag and GitHub release 2026-12-04 on the release commit; Nexus upload by the user). The zip holds only `Engine/` (pak + `MoodyClouds_README.txt` + `MoodyClouds_CHANGELOG.md`), nothing in the game root. GitHub repo recreated 2026-12-04.
+- **Last Released Version / Tag**: 1.0.0 / `v1.0.0` (tag and GitHub release 2026-12-04 on the release commit; on Nexus since 2026-12-04). The zip holds only `Engine/` (pak + `MoodyClouds_README.txt` + `MoodyClouds_CHANGELOG.md`), nothing in the game root. GitHub repo recreated 2026-12-04.
 - **Version Bump Checklist**: `VERSION`, `CHANGELOG.md` (new `## X.Y.Z` at the top), `README.md` / `release/README.txt` / `nexus/description.bbcode` (features, performance), rebuild.
 - **Releases**: tag `vX.Y.Z`, title strictly `vX.Y.Z — <Feature 1>, <Feature 2> & <Feature 3>`, notes = bullet list of all changes since the last release. GitHub release = source only (link to Nexus); the mirror carries the tag but not the release, so create the release on GitHub after the push (`gh release create vX.Y.Z -R BaCheetah/MoodyClouds --verify-tag`); upload the zip to Nexus with `nexus/description.bbcode` as the page text.
