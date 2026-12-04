@@ -8,7 +8,8 @@ https://github.com/BaCheetah/MoodyRain
 INSTALL
   1. Extract this zip into your KCD2 game folder (the folder that contains Bin, Data and Engine),
      e.g. ...\steamapps\common\KingdomComeDeliverance2
-     -> the file ends up as Engine\MoodyClouds.pak
+     -> everything lands in the Engine folder: MoodyClouds.pak, plus MoodyClouds_README.txt and
+        MoodyClouds_CHANGELOG.md next to it. Nothing is added to the game folder itself.
   2. Open Data\pak.cfg with Notepad. Directly below the line
          engine\shadersbin.pak
      add this new line and save:
@@ -18,17 +19,19 @@ INSTALL
   4. Start the game.
 
 UNINSTALL
-  Remove the line "engine\MoodyClouds.pak" from Data\pak.cfg and delete Engine\MoodyClouds.pak.
+  Remove the line "engine\MoodyClouds.pak" from Data\pak.cfg and delete Engine\MoodyClouds.pak
+  (and Engine\MoodyClouds_README.txt / Engine\MoodyClouds_CHANGELOG.md).
 
 AFTER A GAME UPDATE
   Steam may restore Data\pak.cfg - just add the line again.
   If a game patch changes the cloud shader, wait for a MoodyClouds update (uninstalling always restores vanilla).
 
 PERFORMANCE
-  MoodyClouds costs more GPU time than vanilla clouds: about +3 ms per frame on cloudy days and +0.5 ms in
-  storms (per rendered frame, without frame generation; RTX 5070 Ti, 2560x1440, Volumetric Effects on
-  Experimental). Lower Volumetric Effects settings
-  render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
+  MoodyClouds costs a little more GPU time than vanilla clouds: up to about +0.5 ms per frame on a cloudy
+  day and about +0.1 ms in storms in the measured scenes; skies with many broken clouds and open gaps
+  cost more (up to about +3 ms in an earlier test). Per rendered frame, without frame generation;
+  RTX 5070 Ti, 2560x1440, Volumetric Effects on Experimental. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper,
+  with less fine detail on near clouds.
 
 NOTES
   - Not a Mods\ folder mod: it overrides engine files, so Vortex / the in-game mod list cannot load it.

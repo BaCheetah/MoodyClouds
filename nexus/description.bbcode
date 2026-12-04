@@ -18,24 +18,27 @@ MoodyClouds reworks the game's volumetric cloud shader. The weather system, wind
 [size=3][color=#D4D4D8][list]
 [*][b]Billows and cauliflower heads[/b] - each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
 [*][b]Flat bases, rounded tops[/b] - clouds sit on a common base and narrow into heads; edges fray into wisps at the bottom and stay billowy at the top.
-[*][b]Storm towers with anvils[/b] - on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
+[*][b]Structured grey skies[/b] - on cloudy, overcast and stormy days the clouds keep their shapes instead of merging into a flat grey sheet.
+[*][b]Storm towers with anvils[/b] - on stormy weather the clouds grow into tall cells that spread out below the top of the layer. Heavy decks close their small gaps: no sunlit specks on a dark ceiling.
 [*][b]Silver linings[/b] - thin edges light up when you look towards the sun.
 [*][b]Light inside the cloud[/b] - bright tops, shaded undersides and real volume.
 [*][b]No dark rims[/b] - sky light reaches cloud tops and edges.
 [*][b]Sunsets and nights[/b] - clouds glow orange and pink at sunset and stay faintly visible in moonlight.
 [*][b]Structured storms[/b] - vanilla's darkness with shelf edges, layered undersides and light breaking through thin spots. Lightning brightens the whole cloud deck.
-[*][b]High clouds[/b] - cirrus streaks on fair days, dappled cirrocumulus on cloudy days, hidden under overcast.
-[*][b]Rain shafts in the distance[/b] - soft dark virga below distant storm cells. Near rain stays the game's (or MoodyRain's).
+[*][b]Depth to the horizon[/b] - the cloud layer curves down towards the horizon, so distant clouds settle onto it as one bank and cover the flat band at the edge of the world.
+[*][b]No cloud walls[/b] - no ribbed cloud walls with stepped tops near the horizon: MoodyClouds shapes the clouds from the current weather instead of the game's coarse local cloud map.
+[*][b]High clouds[/b] - cirrus fibres streaming across the sky on fair days, dappled cirrocumulus on cloudy days, hidden under overcast.
+[*][b]Rain shafts in the distance[/b] - soft dark virga below distant storm cells, a gentle veil under low storm decks. Near rain stays the game's (or MoodyRain's).
 [*][b]Gameplay stays the same[/b] - rain and ground cloud shadows follow the new cloud shapes. Your quality settings stay yours: MoodyClouds never changes a graphics option.
 [/list][/color][/size]
 
 [size=4][b]Performance[/b][/size]
-[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds: about [b]+3 ms on cloudy days[/b] and [b]+0.5 ms in storms[/b] (RTX 5070 Ti, 2560x1440, DLSS, Volumetric Effects on Experimental, without frame generation). Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.[/color][/size]
+[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds in the measured scenes: up to about [b]+0.5 ms on a cloudy day[/b] and about [b]+0.1 ms in storms[/b] (RTX 5070 Ti, 2560x1440, DLSS, Volumetric Effects on Experimental, without frame generation). Skies with many broken clouds and open gaps cost more: up to about +3 ms in an earlier test. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.[/color][/size]
 
 [size=4][b]Installation[/b][/size]
 [size=3][color=#D4D4D8][b]Manual install only.[/b]
 [list=1]
-[*]Extract the zip into your game folder (the one containing [i]Bin[/i], [i]Data[/i] and [i]Engine[/i]).
+[*]Extract the zip into your game folder (the one containing [i]Bin[/i], [i]Data[/i] and [i]Engine[/i]). Everything lands in [i]Engine[/i]: MoodyClouds.pak plus its readme and changelog. Nothing is added to the game folder itself.
 [*]Open [i]Data\pak.cfg[/i] in Notepad and add the line [b]engine\MoodyClouds.pak[/b] directly below [i]engine\shadersbin.pak[/i], then save.
 [*]If you use [b]Bohemian Skies[/b]: remove its line from [i]Data\pak.cfg[/i]. Both replace the same cloud shader, only one of them can run.
 [*]Start the game.
@@ -43,7 +46,7 @@ MoodyClouds reworks the game's volumetric cloud shader. The weather system, wind
 
 [size=4][b]Uninstall & Game Updates[/b][/size]
 [size=3][color=#D4D4D8][list]
-[*][b]Uninstall:[/b] remove the line [i]engine\MoodyClouds.pak[/i] from [i]Data\pak.cfg[/i] and delete [i]Engine\MoodyClouds.pak[/i].
+[*][b]Uninstall:[/b] remove the line [i]engine\MoodyClouds.pak[/i] from [i]Data\pak.cfg[/i] and delete [i]Engine\MoodyClouds.pak[/i] (and the two [i]Engine\MoodyClouds_*[/i] text files).
 [*][b]After a game update:[/b] Steam may restore [i]pak.cfg[/i] - just add the line again.
 [*]If a game patch changes the cloud shader, wait for a MoodyClouds update. Uninstalling always restores vanilla.
 [/list][/color][/size]

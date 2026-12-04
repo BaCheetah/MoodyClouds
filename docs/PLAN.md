@@ -182,5 +182,6 @@ Status 2026-12-02: a first high layer is in (`MC_HIGH*`, `MC_CIRRUS*`, `MC_ALTO*
 1. Phase 1 tooling skeleton (patch, build, dev build) on a no-op patch.
 2. S3 (which path runs) and S5 (cbuffer table) with the first debug build.
 3. Phase 2 shape, then Phase 3 light. S1 whenever cost becomes a question.
-4. **Before the next release:** the `CHANGELOG.md` "Unreleased" line points to MoodyBot's private WHGame.dll patch. Drop it or word it neutrally (e.g. "Shader prepared for full-resolution cloud depth (no change at the in-game settings)"), since nothing changes for players.
+4. ~~Before the next release: drop the `CHANGELOG.md` line that pointed to MoodyBot's private WHGame.dll patch~~ (done 2026-12-04: nothing changes for players, so the line is gone).
 5. **Full-res clouds stay a local dev patch** (decision 2026-12-03): MoodyBot `tools/cloudres_patch.py` + `r_VolumetricClouds 3` (findings §7). Not part of MoodyClouds' pak or zip: a patched `WHGame.dll` is a Warhorse file, a patcher breaks the "no scripts" rule and every game update. For Nexus only as a separate mod later (e.g. an ASI plugin that patches memory at runtime; an ASI loader is already installed locally), own project with a C++ toolchain.
+6. ~~Before the Nexus upload: re-bench the cost~~ (done 2026-12-04, findings §15; open: the flat deck it showed) (`mb_ab r_VolumetricClouds 0 1 8 6`, `cloudy_no_rain` and `foggy_storm`, vanilla vs MoodyClouds). The published +3.1 / +0.5 ms (findings §6b) are from the 2026-12-02 build; the curved layer, the virga gap skip and the deck fill came after it.

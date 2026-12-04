@@ -254,10 +254,12 @@ class ShaderMod:
             z.writestr(self.cfxb, cfxb)
             if self.package_extra:
                 self.package_extra(z, game)
-        # the zip is extracted into the game folder: prefixed names, so the docs do not read as the game's own files
+        # the zip is extracted into the game folder: the docs go next to the pak (Engine\<Name>_README.txt), so nothing
+        # lands in the game root; prefixed names keep them apart from the game's own files
         for f in os.listdir(os.path.join(self.root, 'release')):
-            shutil.copyfile(os.path.join(self.root, 'release', f), os.path.join(self.pkg, self.name + '_' + f))
-        shutil.copyfile(os.path.join(self.root, 'CHANGELOG.md'), os.path.join(self.pkg, self.name + '_CHANGELOG.md'))
+            shutil.copyfile(os.path.join(self.root, 'release', f), os.path.join(self.pkg, 'Engine', self.name + '_' + f))
+        shutil.copyfile(os.path.join(self.root, 'CHANGELOG.md'),
+                        os.path.join(self.pkg, 'Engine', self.name + '_CHANGELOG.md'))
 
         out_zip = os.path.join(self.dist, self.zip_name())
         with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as z:

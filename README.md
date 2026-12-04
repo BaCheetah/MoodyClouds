@@ -24,6 +24,8 @@
 - **Billows and cauliflower heads**: each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
 - **Flat bases, rounded tops**: clouds sit on a common base and narrow into heads; edges fray into wisps at the bottom and stay billowy at the top.
 - **Storm towers with anvils**: on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
+- **Structured grey skies**: on cloudy, overcast and stormy days the clouds keep their shapes and gaps instead of merging into a flat grey sheet.
+- **Closed storm decks**: heavy decks (storms, heavy overcast) close their small gaps, so no bright sunlit specks sit on a dark ceiling.
 
 ### 2. Light That Glows
 - **Silver linings**: thin edges light up when you look towards the sun.
@@ -32,15 +34,19 @@
 - **Sunsets and nights**: clouds glow orange and pink at sunset, and stay faintly visible in moonlight.
 - **Structured storms**: storms keep vanilla's darkness but show shelf edges, layered undersides and light breaking through thin spots. Lightning flashes brighten the whole cloud deck.
 
-### 3. High Clouds
-- **Cirrus**: wind-swept streaks high above on fair days.
+### 3. Depth to the Horizon
+- **Curved cloud layer**: the layer curves down towards the horizon, so distant clouds settle onto it as one bank instead of a stack of thin tiers, and cover the flat band at the edge of the world. Overhead clouds stay where they are.
+- **No cloud walls**: vanilla shapes clouds from a coarse local cloud map whose edges cut straight through the cloud field and leave ribbed "walls" with stepped tops near the horizon (most visible in time-lapses). MoodyClouds takes the current weather's values instead.
+
+### 4. High Clouds
+- **Cirrus**: wind-swept fibres high above on fair days, streaming across the sky in long, gently bent strands.
 - **Cirrocumulus**: fine dappled fields on cloudy days.
 - **Hidden under overcast**: they fade out when the sky closes up, and glow with the sunset.
 
-### 4. Rain Shafts in the Distance
-- **Virga**: during storms, soft dark streaks hang below distant storm cells. Near rain stays the game's (or MoodyRain's).
+### 5. Rain Shafts in the Distance
+- **Virga**: during storms, soft dark streaks hang below distant storm cells, and low storm decks get a gentle veil of rain. Near rain stays the game's (or MoodyRain's).
 
-### 5. Gameplay Stays the Same
+### 6. Gameplay Stays the Same
 - Rain and ground cloud shadows follow the new cloud shapes (the game reads both from the same cloud data).
 - **Your quality settings stay yours**: MoodyClouds never changes a graphics option or cvar.
 
@@ -48,12 +54,12 @@
 
 ## Installation
 
-1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`).
+1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`). Everything lands in `Engine\`: `MoodyClouds.pak` plus `MoodyClouds_README.txt` and `MoodyClouds_CHANGELOG.md`; nothing is added to the game folder itself.
 2. Open `Data\pak.cfg` in Notepad and add the line `engine\MoodyClouds.pak` directly below `engine\shadersbin.pak`, then save.
 3. If you use **Bohemian Skies**: remove its line from `Data\pak.cfg`. Both replace the same cloud shader, so only one of them can run.
 4. Start the game.
 
-**Uninstall**: remove that line from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak`. **After a game update**: Steam may restore `pak.cfg`, so just add the line again.
+**Uninstall**: remove that line from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak` (and the two `Engine\MoodyClouds_*` text files). **After a game update**: Steam may restore `pak.cfg`, so just add the line again.
 
 > MoodyClouds overrides engine files, so it is **not** a `Mods\` folder mod: Vortex and the in-game mod list cannot load it. Do not combine it with other mods that replace `Clouds.cfx` or `EngineAssets/Textures/noise3d.dds`.
 
@@ -61,14 +67,16 @@
 
 ## Performance & Tested Setup
 
-Cost of the clouds (frame time with clouds on minus clouds off), same spot, paired medians:
+Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera for both, paired medians of two runs each:
 
-| Weather | Vanilla | MoodyClouds | Extra |
+| Weather, view | Vanilla | MoodyClouds | Extra |
 |---|---|---|---|
-| Cloudy, fair | +1.5 ms | +4.6 ms | **+3.1 ms** |
-| Storm | +0.6 ms | +1.1 ms | **+0.5 ms** |
+| Cloudy, tree line and sky | +0.5 ms | +1.0 ms | **+0.5 ms** |
+| Cloudy, looking up | +0.8 ms | +1.0 ms | **+0.1 ms** |
+| Storm, tree line and sky | +0.6 ms | +0.7 ms | **+0.1 ms** |
+| Storm, looking up | +0.7 ms | +0.7 ms | **±0 ms** |
 
-So MoodyClouds costs about three times as much as the vanilla clouds on cloudy days, and hardly more in storms (dense cloud decks end the work early). The numbers are per **rendered** frame, without frame generation: with frame generation you see correspondingly more frames, and a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
+So in these scenes MoodyClouds costs at most about half a millisecond more than the vanilla clouds. The cost depends on the sky: broken clouds with a lot of open sky between them cost more than a closed deck (dense decks end the work early), and an earlier test build reached about +3 ms on a fair day with a lot of sky. The numbers are per **rendered** frame, without frame generation: with frame generation you see correspondingly more frames, and a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
 
 **Developed and tested on**
 | | |
@@ -118,6 +126,7 @@ Output: `dist/package/` (unpacked release) and `dist/MoodyClouds-<version>.zip`.
 | `tools/make_noise.py` | Generates the cloud noise volume (`noise3d.dds`) |
 | `tools/pakcfg.py` | Dev tool: switch `pak.cfg` between vanilla, MoodyClouds and Bohemian Skies |
 | `docs/PLAN.md`, `docs/FINDINGS.md` | Plan and measured facts |
-| `release/` | Readme shipped in the zip (as `MoodyClouds_README.txt`, next to `MoodyClouds_CHANGELOG.md`) |
+| `release/` | Readme shipped in the zip (as `Engine/MoodyClouds_README.txt`, next to the pak and `MoodyClouds_CHANGELOG.md`) |
+| `nexus/` | Nexus Mods description (BBCode) |
 
 No Warhorse game files are stored in this repository.
