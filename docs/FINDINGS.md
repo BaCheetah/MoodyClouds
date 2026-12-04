@@ -287,3 +287,30 @@ Setup: Kuttenberg, a free camera on the slope above the road, looking at Kutna H
 - `MC_CURVE 40`: the edge sits about 18 px lower (1280 px wide view), the band is thinner; low far clouds cover parts of it (§10).
 - The engine switches that could hide the plane (`e_Fog`, `e_Terrain`, `e_SkyBox`, `e_WaterOcean`, `e_MaxViewDistance`) are locked in the release build.
 - Idea (not tried): in the cloud kernel, do not cut at the planet horizon; for view rays a little below it, fade the sky / haze result out over ~0.5–1° (or extend the horizon haze downwards) so the plane takes the sky colour at the line. Check the cost, and that terrain silhouettes in front stay sharp (depth test).
+
+## 13. Marbled cirrus: the domain warp folds the fibres (2026-12-04, offline repro on our `noise3d.dds`)
+Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyBot findings §22): in the sunset scene (`notes/curve/series_s2.png`) the thin high cloud around the sun shows concentric, marbled "wood-grain" swirls, the same at every curvature. Checked by eye: visible in all six tiles. The earlier "contour line" banding (§5f) was the same thing, only partly fixed then.
+- Source: the cirrus term of `McHighLayer` (not vanilla). Repro: the cirrus formula in numpy on level 0 of our noise volume, top-down in layer uv (2 × 2 uv = 80 × 80 km), mask = 1.
+- **Cause: the warp, not the Worley rings.** Without warp the fibres are clean, short diagonal streaks; with the warp they fold into marble rings. The warp offset is added before the fibre lookup multiplies y by `MC_CIRRUS_STRETCH` (4), and the warp lookup (`q * 0.5`, R/G channels with the Worley cones of `w4`) changes faster than one fibre spacing. Measured as the share of the image where the warped fibre coordinates fold (Jacobian < 0):
+
+| Warp lookup | `MC_CIRRUS_WARP` | Folds |
+|---|---|---|
+| `q * 0.5`, mip 0 (shipped) | 0.5 | **25.0 %** |
+| `q * 0.5`, mip 0 | 0.35 (before §5f) | 12.4 % |
+| `q * 0.5`, mip 0 | 0.2 | 0.6 % |
+| `q * 0.5`, mip 2 | 0.5 | 15.5 % |
+| `q * 0.25`, mip 0 | 0.5 | 3.9 % |
+| `q * 0.25`, mip ≥ 2 | 0.5 | **0.0 %** |
+| `q * 0.25`, mip ≥ 2 | 0.3 | 0.0 % |
+| none | 0 | 0.0 % |
+
+- Look of the fold-free variants: `q * 0.25`, mip ≥ 2, warp 0.5 gives long, wind-swept fibres with large, smooth bends (the cirrus look we want); warp 0.3 bends less. Warp 0.2 at the old frequency is also fold-free but keeps short wavy fibres.
+- Fix (same cost, no extra sample): warp lookup at `q * MC_CIRRUS_WARP_FREQ` (new define, 0.25) with LOD `max(MC_CIRRUS_WARP_MIP, McHighLod(...))` (new define, 2), `MC_CIRRUS_WARP` 0.5 kept. In `work/Clouds.cfx`; `FREQ 0.5` + `MIP 0` = the old look.
+
+### In-game A/B (same evening, MoodyBot `experiments/cirrus_ab.py`, two dev builds, a fresh load of the Trosky pool save each)
+- Setup: `t_castle_glade` cam, `semicloudy_clear_B`, 14 h (pitch 30° / 55°) and 20 h (pitch 6° / 20°), yaws 0 / 90 / 180 / 270, plus one 8 s pan clip per set; OBS source shots (raw PNG, see MoodyBot findings §21 for the `--pq` decode). A = `FREQ 0.5, MIP 0`, B = `FREQ 0.25, MIP 2`. Both builds compiled cleanly. The cumulus field, light and nits statistics line up between the passes (e.g. median 673 / 674 nits), so only the cirrus differs.
+- **Sunset towards the sun (yaw 90°): A shows the marble swirls clearly, B shows long, straight fibres fanning across the sky, no rings.** Yaw 0° pitch 20°: A has curved "painted" ribbons in the corner, B soft broken patches. Yaw 180°: no visible difference.
+- Noon: the cirrus is too faint under `semicloudy_clear_B` to tell A and B apart at sheet size; both show the same faint parallel hatching (not caused by the warp).
+- Blind review (rows shuffled X/Y, key apart): Fable chose B in all 3 sunset rows with a visible difference (2× high, 1× medium) and named the marble swirls only in A tiles; noon 4× "no visible difference". Mine agrees. Gemini 4 Carbon (sunset sheet, 75 s): B in **all 4** rows (2× high, 2× medium; row 4 = yaw 180°, where Fable and I saw no difference: "finer, feathery wisps" vs. "smooth, blobby"), marble swirls / concentric loops named only in A tiles. Its only remark on B: mild, slightly "painted" parallel diagonal streaks in places. Noon sheet (178 s, after the verdict): "Y" in all 4 rows = B in rows 1–3, A in row 4 (1× high, 2× medium, 1× low), and it named faint "marble-like wiggles" in two B tiles and one A tile. Where Fable and I see no difference, Carbon still picks a side every time, here always the right-hand tile: read its calls on faint differences as noise (possible position bias), not as a vote.
+- Not checked: shimmer in motion (pan clips recorded: noon towards yaw 0–40°, sunset yaw 270–310° away from the sun, so the sunset pan shows little cirrus); a clearer noon profile with more cirrus.
+- Shots: MoodyBot `notes/cirrus_ab/A|B/`, blind sheets `notes/review/cirrus_ab_blind/`.

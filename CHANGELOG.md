@@ -5,6 +5,7 @@
 - No more ribbed cloud "walls" with stepped tops near the horizon (worst in time-lapses): the clouds take the current weather's local values (cloudiness, softness, turbulence, base) instead of the game's local cloud map, whose edges cut straight through the cloud field.
 - More depth in the sky: the cloud layer curves down towards the horizon, so distant clouds settle onto the horizon as one bank instead of a stack of thin tiers, and cover the flat band at the edge of the world. Overhead clouds stay where they were.
 - Storms: no more bright "comb" of streaks on the horizon under low storm decks; rain shafts in the distance are a soft veil now.
+- Cirrus: no more marbled "wood-grain" swirls in the high clouds (most visible around a low sun); the fibres now stream across the sky in long, gently bent strands. Same cost.
 - Works with full-resolution clouds (dev: MoodyBot's WHGame.dll patch, `r_VolumetricClouds 3`): the shader handles a depth input without a min channel.
 
 ## 1.0.0
