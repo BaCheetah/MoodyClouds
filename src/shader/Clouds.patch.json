@@ -24,6 +24,14 @@
     "// MoodyClouds: extra coverage on closed decks (global cloudiness 0.7 -> 0.9 ramps it in): fills the small gaps",
     "// that showed as bright sunlit \"stickers\" on dark shower / storm / heavy cloudy decks",
     "#define MC_DECK_FILL          0.1",
+    "// MoodyClouds: share of the engine's local cloud map in the local cloud values (cloudiness, edge, turbulence, base).",
+    "// The map takes on new values only at its rim and scrolls them in; their edges showed as ribbed cloud walls with",
+    "// stepped tops (findings §9). 0 = the current weather's values everywhere (as wh_r_VolumetricCloudsMapOverride 1)",
+    "#define MC_MAP_LOCAL          0.0",
+    "// MoodyClouds: curvature of the cloud layer, as a factor on the engine's planet curvature (1 = vanilla, ~6360 km",
+    "// radius). Higher bends the layer down towards the horizon sooner: overhead clouds stay, far ones settle onto the",
+    "// horizon as one bank instead of a stack of tiers (findings §10: 25-40 best, from 60 far clouds get cut or vanish)",
+    "#define MC_CURVE              40.0",
     "// MoodyClouds: share of the vanilla edge turbulence that stays (our erosion replaces most of it)",
     "#define MC_VANILLA_TURB       0.5",
     "// MoodyClouds: size of the big billow noise in metres (one tile of the shape volume)",
@@ -142,6 +150,9 @@
     "// MoodyClouds: shafts fade in between these view distances in metres (near rain is MoodyRain's job)",
     "#define MC_VIRGA_NEAR0        2500.0",
     "#define MC_VIRGA_NEAR1        7000.0",
+    "// MoodyClouds: and fade out again between these; the virga stretch of the view march ends at MC_VIRGA_FAR1 (findings §11)",
+    "#define MC_VIRGA_FAR0         15000.0",
+    "#define MC_VIRGA_FAR1         30000.0",
     "// MoodyClouds: width of the streak pattern in metres",
     "#define MC_VIRGA_TILE         1500.0",
     "// MoodyClouds: share of the depth after which the shafts fray out",
@@ -225,8 +236,14 @@
     "// detail volume frays the edges. Storm layers (thick, low base, high cloudiness) grow into towers with anvils.",
     "float McCloudDensity(in float3 posWS, CloudGenParam param)",
     "{",
-    "\tconst float2 cloudMapUV = posWS.xy * param.controlTexMulAdd.xy + param.controlTexMulAdd.zw;",
-    "\tconst float4 lp = VolCloudParamTex.SampleLevel(param.linearWrapSampler, cloudMapUV, 0.0f);",
+    "\t// MoodyClouds: local cloud values: the current weather's (as the engine writes them into the map: cloudiness,",
+    "\t// edge = shape softness, turbulence = shape noise intensity, base/height ratio), plus MC_MAP_LOCAL of the map",
+    "\tfloat4 lp = float4(param.cloudiness, param.cloudShapeParams.y, param.cloudShapeParams.x, param.cloudShapeParams.z);",
+    "\t[branch] if (MC_MAP_LOCAL > 0.0f)",
+    "\t{",
+    "\t\tconst float2 cloudMapUV = posWS.xy * param.controlTexMulAdd.xy + param.controlTexMulAdd.zw;",
+    "\t\tlp = lerp(lp, VolCloudParamTex.SampleLevel(param.linearWrapSampler, cloudMapUV, 0.0f), MC_MAP_LOCAL);",
+    "\t}",
     "\tconst float localCloudiness = lp.x;",
     "\tconst float edge = lp.y;",
     "\tconst float turbulence = lp.z;",
@@ -242,7 +259,8 @@
     "\t\t[branch] if (g_McVirga <= 0.0f)",
     "\t\t\treturn 0.0f;",
     "\t\tconst float core = saturate((horizontal + MC_COVERAGE_BIAS - MC_VIRGA_CORE) * 4.0f);",
-    "\t\tconst float farAway = saturate((g_McDist - MC_VIRGA_NEAR0) / max(MC_VIRGA_NEAR1 - MC_VIRGA_NEAR0, 1.0f));",
+    "\t\tconst float farAway = saturate((g_McDist - MC_VIRGA_NEAR0) / max(MC_VIRGA_NEAR1 - MC_VIRGA_NEAR0, 1.0f))",
+    "\t\t\t* (1.0f - saturate((g_McDist - MC_VIRGA_FAR0) / max(MC_VIRGA_FAR1 - MC_VIRGA_FAR0, 1.0f)));",
     "\t\t[branch] if (core * farAway <= 0.0f)",
     "\t\t\treturn 0.0f;",
     "\t\tconst float4 n = param.noiseTex.SampleLevel(param.linearWrapSampler,",
@@ -527,12 +545,15 @@
     "// Row  9: time params x, y, z, w",
     "// Row 10: noise frame count, jitter offset, density remap min, max",
     "// Row 11: fog scattering colour lum, fog col grad base lum, cloud image width, height",
+    "// Row 12: engine local cloud map at the camera: cloudiness, edge, turbulence, base/height ratio",
+    "// Row 13: local cloud map: world size x km, y km, uv offset x, y (offset = scroll)",
+    "// Row 14: planet radius km, MC_CURVE, layer radius km, distance km where the cloud base meets the horizon",
     "float2 McDbgTable(uint2 px, float2 dim)",
     "{",
     "\t// big glyphs: the cloud image is low-res and gets upscaled + temporally blended (1-px strokes smear away)",
-    "\tconst float unit = max(1.0f, floor(min(dim.y / 120.0f, dim.x * 0.95f / 182.0f)));",
+    "\tconst int ROWS = 15;",
+    "\tconst float unit = max(1.0f, floor(min(dim.y / (ROWS * 9.0f + 6.0f), dim.x * 0.95f / 182.0f)));",
     "\tconst int2 q = int2(floor(float2(px) / unit)) - int2(3, 3);",
-    "\tconst int ROWS = 12;",
     "\tif (q.x < -2 || q.y < -2 || q.x >= 4 * 44 || q.y >= ROWS * 9)",
     "\t\treturn float2(0.0f, 0.0f);",
     "\tconst int row = clamp(max(q.y, 0) / 9, 0, ROWS - 1);",
@@ -552,7 +573,16 @@
     "\telse if (row == 8) R = float4(vc.cloudShadowAnimParams.x * 0.001f, vc.cloudShadowAnimParams.y * 0.001f, vc.cloudShadowAnimParams.z, vc.cloudShadowAnimParams.w);",
     "\telse if (row == 9) R = vc.vfTimeParams;",
     "\telse if (row == 10) R = float4(vc.cloudNoiseParams.w, vc.cloudBaseScaleParams.w, vc.densityParams.y, vc.densityParams.z);",
-    "\telse R = float4(dot(vc.vfScatteringColor.xyz, LW), dot(vc.vfColGradBase, LW), dim.x, dim.y);",
+    "\telse if (row == 11) R = float4(dot(vc.vfScatteringColor.xyz, LW), dot(vc.vfColGradBase, LW), dim.x, dim.y);",
+    "\telse if (row == 12) R = VolCloudParamTex.SampleLevel(VolCloudTrilinearWrapSState,",
+    "\t\tvc.cameraPos.xy * vc.controlTexMulAdd.xy + vc.controlTexMulAdd.zw, 0.0f);",
+    "\telse if (row == 13) R = float4(0.001f / max(abs(vc.controlTexMulAdd.xy), 1e-9f), vc.controlTexMulAdd.zw);",
+    "\telse",
+    "\t{",
+    "\t\tconst float rl = vc.cloudTilingParams.w / max(MC_CURVE, 0.01f);",
+    "\t\tR = float4(vc.cloudTilingParams.w * 0.001f, MC_CURVE, rl * 0.001f,",
+    "\t\t\tsqrt(2.0f * rl * max(vc.cloudGenParams.x - vc.cameraPos.z, 0.0f)) * 0.001f);",
+    "\t}",
     "\tconst int2 g = int2(q.x - fld * 44, q.y - row * 9);",
     "\treturn float2(McDbgNumber(g, R[fld]), 1.0f);",
     "}",
@@ -566,6 +596,15 @@
    "insert": [
     "\t// MoodyClouds: dev split screen, left half vanilla",
     "\tg_McVanilla = (MC_DEBUG_VIEW > 3.5f && float(DispatchThreadID.x) < vc.screenSize.x * 0.5f) ? 1.0f : 0.0f;"
+   ]
+  },
+  {
+   "at": 1062,
+   "remove": 1,
+   "ctx": "ded0cb23230e1992",
+   "insert": [
+    "\t// MoodyClouds: MC_CURVE bends the layer (not on the vanilla half of the dev split screen)",
+    "\tconst float sphereRadius = vc.cloudTilingParams.w / ((g_McVanilla > 0.5f) ? 1.0f : max(MC_CURVE, 0.01f));"
    ]
   },
   {
@@ -601,16 +640,64 @@
   },
   {
    "at": 1156,
-   "remove": 2,
-   "ctx": "50557b18716d92c2",
+   "remove": 1,
+   "ctx": "363a2231d9ac26c8",
    "insert": [
     "\t// MoodyClouds: virga: in storms the view march reaches below the cloud base (rain shafts in the distance)",
     "\tconst float mcStorm = saturate((cloudThickness - MC_TOWER_THICK_MIN) / max(MC_TOWER_THICK_MAX - MC_TOWER_THICK_MIN, 1.0f))",
     "\t\t* saturate((cloudiness - MC_TOWER_CLOUDINESS) * 5.0f);",
     "\tg_McVirga = (g_McVanilla < 0.5f) ? MC_VIRGA * mcStorm : 0.0f;",
     "\tconst float mcVirgaDepth = (g_McVirga > 0.0f) ? MC_VIRGA_DEPTH : 0.0f;",
-    "\tfloat2 intersection = vcGetIntersectionWithCloudLayer(nearPlanePosWS, camDir, cloudAltitude - mcVirgaDepth,",
-    "\t\tcloudThickness + mcVirgaDepth, sphereRadius, centerSphere);"
+    "\tfloat2 intersection = vcGetIntersectionWithCloudLayer(nearPlanePosWS, camDir, cloudAltitude, cloudThickness,"
+   ]
+  },
+  {
+   "at": 1190,
+   "remove": 0,
+   "ctx": "c07e84811ae618d9",
+   "insert": [
+    "",
+    "\t// MoodyClouds: virga lead. The shafts below the base get their own stretch in front of the vanilla run: from",
+    "\t// MC_VIRGA_NEAR0 to MC_VIRGA_FAR1 at most, ending where the vanilla run starts. The empty gap up to the vanilla",
+    "\t// start is skipped: the march runs in a distance without the gap (mcGap added back from mcGapAt on). Lowering the",
+    "\t// whole layer instead put the camera inside it under low storm bases, and the capped 20 km run then ended inside",
+    "\t// the distant cloud bottom: a bright comb on the horizon (findings §11)",
+    "\tfloat mcGapAt = 3.0e38f;",
+    "\tfloat mcGap = 0.0f;",
+    "\t[branch] if (mcVirgaDepth > 0.0f && !(nearPlanePosWS.z <= horizonHeight && camDir.z <= 0.0f))",
+    "\t{",
+    "\t\tconst float2 ix = vcGetIntersectionWithCloudLayer(nearPlanePosWS, camDir, cloudAltitude - mcVirgaDepth,",
+    "\t\t\tcloudThickness + mcVirgaDepth, sphereRadius, centerSphere);",
+    "\t\tfloat leadEnd = min(min(MaxIntersectionDistance, max(ix.x, ix.y)), MC_VIRGA_FAR1);",
+    "\t\tleadEnd = (distanceTarget < leadEnd && distanceFar > distanceTarget) ? distanceTarget : leadEnd;",
+    "\t\tleadEnd = (camDir.z >= 0.0f || distHorizon < 0.0f) ? leadEnd : min(leadEnd, distHorizon);",
+    "\t\tleadEnd = (maxStepNum > 0.0f) ? min(leadEnd, distanceStart) : leadEnd;",
+    "\t\tconst float leadStart = max(max(min(ix.x, ix.y), distanceNear), MC_VIRGA_NEAR0);",
+    "\t\t[branch] if (leadEnd > leadStart)",
+    "\t\t{",
+    "\t\t\t[flatten] if (maxStepNum > 0.0f)",
+    "\t\t\t{",
+    "\t\t\t\tmcGapAt = leadEnd;",
+    "\t\t\t\tmcGap = distanceStart - leadEnd;",
+    "\t\t\t\tdistanceEnd -= mcGap;",
+    "\t\t\t}",
+    "\t\t\telse",
+    "\t\t\t{",
+    "\t\t\t\tdistanceEnd = leadEnd;",
+    "\t\t\t\tmaxStepNum = MaxStepRaymarch;",
+    "\t\t\t}",
+    "\t\t\tdistanceStart = leadStart;",
+    "\t\t}",
+    "\t}"
+   ]
+  },
+  {
+   "at": 1313,
+   "remove": 1,
+   "ctx": "2a9876f0a66fc3b0",
+   "insert": [
+    "\t\tconst float dv = vcGetLinearDepth(index + jitter, maxStepNum, distanceStart, distanceEnd);",
+    "\t\tconst float d = (dv < mcGapAt) ? dv : dv + mcGap;   // MoodyClouds: skip the virga gap"
    ]
   },
   {
@@ -619,6 +706,32 @@
    "ctx": "0447b46cc57b28ce",
    "insert": [
     "\t\tg_McDist = d;   // MoodyClouds: detail LOD (also used by the light march of this sample)"
+   ]
+  },
+  {
+   "at": 1338,
+   "remove": 1,
+   "ctx": "8aa9bcb89b645daa",
+   "insert": [
+    "\t\tfloat stepSize = dNext - dv;",
+    "\t\t// MoodyClouds: the step across the virga gap is longer in real distance (haze and fog distance use it)",
+    "\t\tconst float stepReal = ((dNext < mcGapAt) ? dNext : dNext + mcGap) - d;"
+   ]
+  },
+  {
+   "at": 1341,
+   "remove": 1,
+   "ctx": "5656bb77264ec1b9",
+   "insert": [
+    "\t\tdistanceAvg += stepReal * pow(transmittance, 1.0f);"
+   ]
+  },
+  {
+   "at": 1345,
+   "remove": 1,
+   "ctx": "33bbfbc432abbeb3",
+   "insert": [
+    "\t\tinscatter += GetAtmosphericInscattering(camDir, samplePosWS.z, stepReal, transmittance, atmosParam);"
    ]
   },
   {
