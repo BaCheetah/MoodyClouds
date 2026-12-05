@@ -59,6 +59,10 @@
 3. If you use **Bohemian Skies**: remove its line from `Data\pak.cfg`. Both replace the same cloud shader, so only one of them can run.
 4. Start the game.
 
+**With an AI assistant**: download the zip, then give your assistant this sentence (the guide, [AGENT_INSTALL.md](AGENT_INSTALL.md), covers all three Moody mods):
+
+> Install MoodyClouds for Kingdom Come: Deliverance II from the zip in my Downloads folder, following https://github.com/BaCheetah/MoodyClouds/blob/main/AGENT_INSTALL.md
+
 **Uninstall**: remove that line from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak` (and the two `Engine\MoodyClouds_*` text files). **After a game update**: Steam may restore `pak.cfg`, so just add the line again.
 
 > MoodyClouds overrides engine files, so it is **not** a `Mods\` folder mod: Vortex and the in-game mod list cannot load it. Do not combine it with other mods that replace `Clouds.cfx` or `EngineAssets/Textures/noise3d.dds`.
