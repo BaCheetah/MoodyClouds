@@ -74,7 +74,7 @@ class ShaderMod:
     """One shader mod. Paths are relative to the repo root (root)."""
 
     def __init__(self, root, name, prefix, cfx, cfxb, patch, shader_list='src/shader/ShaderList.txt', work=None,
-                 user_cache=None, package_extra=None):
+                 user_cache=None, package_extra=None, variants=None):
         self.root, self.name, self.prefix = root, name, prefix
         self.cfx, self.cfxb = cfx, cfxb
         self.patch_path = os.path.join(root, *patch.split('/'))
@@ -82,6 +82,9 @@ class ShaderMod:
         self.work = os.path.join(root, *(work or 'work/' + cfx.split('/')[-1]).split('/'))
         self.user_cache = user_cache          # glob of the game's user-cache binaries of this shader (e.g. clouds@*)
         self.package_extra = package_extra    # fn(zipfile, game): more pak entries (e.g. textures)
+        # optional release builds next to the main one: {name: {define: value}}, e.g. {'NoFlyBy': {'MR_FLY_P': '0.0f'}};
+        # same pak name, own zip <Name>-<VERSION>-<variant>.zip (a Nexus optional file)
+        self.variants = variants or {}
         self.pak_name = name + '.pak'
         self.dist = os.path.join(root, 'dist')
         self.pkg = os.path.join(self.dist, 'package')
@@ -96,14 +99,14 @@ class ShaderMod:
     def version(self):
         return open(os.path.join(self.root, 'VERSION'), encoding='utf-8').read().strip()
 
-    def zip_name(self):
+    def zip_name(self, variant=None):
         """'<Name>-<VERSION>.zip' only when the newest CHANGELOG.md section is that version; with changes after the
         release ('## Unreleased' on top) '<Name>-<VERSION>-unreleased.zip', so a dev build never overwrites the zip
-        of the released version."""
+        of the released version. A variant goes after the version: '<Name>-<VERSION>-<variant>[-unreleased].zip'."""
         heads = [l.strip() for l in open(os.path.join(self.root, 'CHANGELOG.md'), encoding='utf-8')
                  if l.startswith('## ')]
-        v = self.version
-        return '%s-%s%s.zip' % (self.name, v, '' if heads and heads[0] == '## ' + v else '-unreleased')
+        v = self.version + ('-' + variant if variant else '')
+        return '%s-%s%s.zip' % (self.name, v, '' if heads and heads[0] == '## ' + self.version else '-unreleased')
 
     @staticmethod
     def paths(a):
@@ -238,17 +241,31 @@ class ShaderMod:
             sys.exit('%s_DEBUG_VIEW is %s, not 0 - the release must not show the dev view'
                      % (self.prefix, m.group(1).decode()))
 
-    def build_release(self, game, modtools, from_work=False):
-        print('%s %s' % (self.name, self.version))
+    def variant_cfx(self, cfx, variant):
+        """The release shader with the variant's tuning values."""
+        text = cfx.decode('utf-8')
+        nl = '\r\n' if '\r\n' in text else '\n'
+        text, unknown = self.set_values(text, self.variants[variant])
+        if unknown:
+            sys.exit('variant %s sets unknown tuning values: %s' % (variant, unknown))
+        return text.replace('\n', nl).encode('utf-8')
+
+    def build_release(self, game, modtools, from_work=False, variant=None):
+        """Main build (dist/package) or one of self.variants (dist/package-<variant>, same pak name)."""
+        print('%s %s%s' % (self.name, self.version, ' ' + variant if variant else ''))
         print('- shader %s' % (self.rel(self.work) if from_work else 'patch'))
         cfx = self.modded_cfx(game, from_work)
+        if variant:
+            cfx = self.variant_cfx(cfx, variant)
+            print('- variant %s: %s' % (variant, ', '.join('%s %s' % kv for kv in self.variants[variant].items())))
         self.check_debug_view(cfx)
         print('- compiling with ShaderCacheGen')
         cfxb = self.compile_cfxb(modtools, cfx, self.vanilla_cfx(game))
 
-        shutil.rmtree(self.pkg, ignore_errors=True)
-        os.makedirs(os.path.join(self.pkg, 'Engine'))
-        pak = os.path.join(self.pkg, 'Engine', self.pak_name)
+        pkg = self.pkg + ('-' + variant if variant else '')
+        shutil.rmtree(pkg, ignore_errors=True)
+        os.makedirs(os.path.join(pkg, 'Engine'))
+        pak = os.path.join(pkg, 'Engine', self.pak_name)
         with zipfile.ZipFile(pak, 'w', zipfile.ZIP_STORED) as z:
             z.writestr(self.cfx, cfx)
             z.writestr(self.cfxb, cfxb)
@@ -257,16 +274,16 @@ class ShaderMod:
         # the zip is extracted into the game folder: the docs go next to the pak (Engine\<Name>_README.txt), so nothing
         # lands in the game root; prefixed names keep them apart from the game's own files
         for f in os.listdir(os.path.join(self.root, 'release')):
-            shutil.copyfile(os.path.join(self.root, 'release', f), os.path.join(self.pkg, 'Engine', self.name + '_' + f))
+            shutil.copyfile(os.path.join(self.root, 'release', f), os.path.join(pkg, 'Engine', self.name + '_' + f))
         shutil.copyfile(os.path.join(self.root, 'CHANGELOG.md'),
-                        os.path.join(self.pkg, 'Engine', self.name + '_CHANGELOG.md'))
+                        os.path.join(pkg, 'Engine', self.name + '_CHANGELOG.md'))
 
-        out_zip = os.path.join(self.dist, self.zip_name())
+        out_zip = os.path.join(self.dist, self.zip_name(variant))
         with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as z:
-            for dirpath, _, files in os.walk(self.pkg):
+            for dirpath, _, files in os.walk(pkg):
                 for f in files:
                     p = os.path.join(dirpath, f)
-                    z.write(p, os.path.relpath(p, self.pkg))
+                    z.write(p, os.path.relpath(p, pkg))
         print('- wrote %s\n- wrote %s' % (pak, out_zip))
         return pak, out_zip
 
@@ -422,9 +439,14 @@ class ShaderMod:
         ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
         self._folders(ap)
         ap.add_argument('--from-work', action='store_true', help='build %s instead of the patch' % self.rel(self.work))
+        if self.variants:
+            names = ['main'] + list(self.variants)
+            ap.add_argument('--variant', action='append', choices=names, metavar='NAME',
+                            help='build only these (%s; default: all, one ShaderCacheGen run each)' % ', '.join(names))
         a = ap.parse_args(argv)
         game, modtools = self.paths(a)
-        self.build_release(game, modtools, a.from_work)
+        for v in getattr(a, 'variant', None) or ['main'] + list(self.variants):
+            self.build_release(game, modtools, a.from_work, None if v == 'main' else v)
 
     def main_dev(self, doc=None, argv=None):
         ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
