@@ -455,3 +455,29 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   defines stay neutral (`MC_SUN_GAIN` 1, `MC_SUN_HIGH_DIM` 0, `MC_SHADOW_DENSITY` 1). Check: the release pak's
   `Clouds.cfx` equals `work/Clouds.cfx` (modulo CRLF), and equals the tested dev build `sk25p5` except for the
   tuning block / include line, with the same define values; cfxb 114322 bytes (dev build 112077 + cfib 3930).
+
+## 20. Flat sheet seen from below on grey skies: deck lift (2026-12-06, in game, adopted)
+- User observation (play, release + night-6 pak): on well-clouded skies the upper half of the clouds looks great,
+  but from below the deck often reads as one continuous flat surface.
+- Cause (code reading, §3 numbers): the cloudy profiles put the density peak almost at the layer floor (base/height
+  ratio 0.046, base 3.57 km, thickness 3.57 km), and the base fades in over `MC_BASE_SHARP` 0.06 of the layer
+  (~210 m). Once the envelope `m` saturates over large areas (merged deck), every column starts at the same
+  height: one plane. The billow / detail erosion carves the sides and tops, but not the shared floor.
+- Change (`work/Clouds.cfx`, patch regenerated): `MC_DECK_LIFT` 0.3 raises the base into the layer on grey skies,
+  ramped by global cloudiness `MC_DECK_LIFT_C0` 0.35 → `MC_DECK_LIFT_C1` 0.6, off for storm towers. The lifted base
+  varies with a coarse Worley channel (noise G, tile `MC_DECK_LIFT_TILE` 12 km, `MC_DECK_LIFT_VAR` 0.6: base between
+  40 % and 100 % of the lift, i.e. ~0.43-1.07 km above the floor on `cloudy_no_rain` at full lift), fades in over
+  `MC_DECK_SOFT` 0.12 of the layer (~430 m) and gets extra detail erosion `MC_DECK_FRAY` 0.25 near the base. Wisps,
+  curl and top rounding now use the height above the lifted base. Cost: one extra noise sample per density lookup
+  in the lifted band (none below it: early out), only on grey skies.
+- ShaderCacheGen build of the dev pak passes.
+- In game (2026-12-06 evening, MoodyBot `experiments/cloud_hdr_ab.py --set deck`, dev pak with the defaults above,
+  kutna `k_fields_sky` spot, OBS source shots + PQ frames, 10 views; run notes in MoodyBot
+  `notes/decklift_2026-12-06/`): undersides of `cloudy_no_rain` 13 h and `cloudy_frequent_showers` 17 h read as soft,
+  rounded grey bulges instead of one plane (PQ structure 0.09-0.17, flat bright tiles 6-22 %). The user judged the
+  lift pass "viel besser" from the shots and cancelled the `MC_DECK_LIFT 0` pass, so there is no paired
+  off-measurement. Adopted as release values (already in the patch).
+- Open: `summer_overcast` 13 h stays fairly uniform from below (structure 0.04-0.05, 47-57 % flat bright tiles);
+  `cloudy_frequent_showers` 17 h towards the horizon shows a dark band with a straight lower edge (likely the
+  horizon band of §17, not checked against lift off); cost not measured (one extra noise sample per lookup in the
+  lifted band, grey skies only).

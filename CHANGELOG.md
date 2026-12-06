@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Soft Cloud Bases on Grey Skies**: on cloudy weather the cloud base rises into the layer, by up to about 1 km on a typical cloudy sky (`MC_DECK_LIFT` 0.3, ramped in between cloudiness 0.35 and 0.6, not on storm towers). The base hangs lower in soft bulges, fades in over a wider band and frays out, so from below the deck no longer reads as one flat sheet. Fair-weather cumulus keeps its flat base.
 - **HDR Highlights**: sunlit cloud bodies keep their gradients on HDR displays instead of piling up into flat white areas at the display peak. A soft shoulder compresses the cloud light above a knee (`MC_SHOULDER` 1, `MC_SHOULDER_KNEE` 0.25, `MC_SHOULDER_POW` 0.5): toward the sun the share of the frame at the HDR ceiling drops from 13 % to under 1 %. Cost about 0.1 ms.
 - **Links**: the readme points to the Nexus pages of MoodyRain, MoodyClouds and MoodyWeather, and credits [KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored, which the Moody mods are developed and tested with.
 - **Install with an AI assistant**: [AGENT_INSTALL.md](AGENT_INSTALL.md) guides an AI assistant through installing, updating and removing MoodyRain, MoodyClouds and MoodyWeather from the Nexus zips; the readme gives the sentence to hand it.
