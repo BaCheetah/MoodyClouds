@@ -235,7 +235,7 @@ Seen in MoodyBot showcase still `reports/night4/shots/highlights/05_t_castle_sun
   - In game with this build (map override 0, ratio 150, world time paused, same spot): no wall in 3 runs of 15 s each, while the old build had shown one within 5 s in 3 of 3 runs. The clouds also stopped "racing" at ratio 150: what looked like fast wind before was the map reshaping the field. With world time paused, the clouds themselves barely move.
   - Split view (MoodyClouds against vanilla density, which still reads the map), ratio 150: no wall on either half. Vanilla's clouds in this weather are thin, soft blobs without hard edges, so the walls seem to need MoodyClouds' harder coverage to show (one test, not measured).
 - **Showcase (MoodyBot)**: shots with ratio ≥ 30 run with `wh_r_VolumetricCloudsMapOverride 1` (set after the director / rain setup, restored in cleanup); checked in a `t_castle_sunset` preview run.
-- **Director (MoodyWeather)**: `MAP_UNIFORM` holds override 1 while the director runs its own weather and gives it back on back-off, quest scenes and `mw_off`. While the map is held, the map speed boost (`CLOUD_MAP`) is skipped. Not yet seen running in game: in all of today's runs world time was paused after the load, so the director stayed hands off.
+- **Director (MoodyWeather)**: `MAP_UNIFORM` holds override 1 while the director runs its own weather and gives it back on back-off, quest scenes and `mw_off`. While the map is held, the map speed boost (`CLOUD_MAP`) is skipped. Not yet seen running in game: in all of today's runs world time was paused after the load, so the director stayed hands off. (Seen since: MoodyWeather findings §24, release smoke test, `cloud map uniform (was 0)` at the first tick.)
 - Debug table: 14 rows now (row 12 = local map at the camera, row 13 = map size and offset); the glyph size follows the row count.
 
 ### Side observation (same session): halo around silhouettes
@@ -362,3 +362,96 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
 - In `k_cumulus` at 38 s the bright cloud bodies are the plateau (mask of pixels within 3 codes of the max: the sunlit cumulus, nothing else); nits p50 235 / p90 507 / p99 558 / max 569. Share of the frame ≥ code 655 (≈ 470 nits) per second of the cut: `t_zdar_cumulus` 10–12 %, `k_cumulus` 13 %, `k_silver` 7 %, all other shots ≤ 5 %.
 - **Moody vs vanilla, same shot** (`t_zdar_cumulus`, 12.5 h, A/B renders): both reach the ceiling (max 672 / 673), but MoodyClouds puts three times the area on it: ≥ 665: 5.2 % vs 1.7 % of the frame, ≥ 655: 12 % vs 5.9 %. Storm shots stay below it (`k_storm_tower` moody p99.9 666, vanilla 609–620).
   → MoodyClouds' sunlit cumulus is brighter than vanilla's and runs into the game's tone-mapping peak, where it flattens. Fix ideas: a soft shoulder on the lit cloud colour near the peak, or less direct-light gain at high sun; check SDR too (there the same clouds may clip at white). Measure with `hdr_view.py` on OBS PQ recordings, A/B against vanilla.
+
+## 19. Night 6: structure in the HDR highlights — light ladder and shoulder (2026-12-06 night, MoodyBot `experiments/cloud_hdr_ab.py`, dev paks from `work/`, OBS PQ recordings, coarse set: `k_cumulus` 11 h ×4 views, `k_silver` 15.5 h ×2, `k_storm_tower` 17 h)
+- **Method**: per view an OBS source still (the look) and a 1 s OBS recording (Rec.2100 PQ) whose middle frame is read as nits (BT.2020 → 709 luminance, 1280 wide). `ceil` = share of the frame ≥ 540 nits (the game's HDR ceiling ~560–570, §18), `≥470` = close to it, `struct` = mean log2 spread inside 16×16 px tiles with a mean ≥ 250 nits (a flat plate ≈ 0), `flat` = share of those tiles with a spread < 0.03.
+- **The loose `MoodyCloudsTuning.cfi` does not matter for a dev pak**: the same debug pak (`MC_DEBUG_VIEW 5`) once with a loose cfi holding 0, once holding 5, gave the same bands and the same numbers (`k_cumulus_y180` ceil 1.01 / 0.97 %, ≥470 8.38 / 8.35 %). The compiled cfxb in the pak decides.
+- **Baselines** (mean of 7 views, ceil / ≥470 / struct): vanilla 0.02 / 2.1 / 0.095, release 1.0.0 4.54 / 14.0 / 0.182. MoodyClouds has twice the structure of vanilla, but toward the sun (`k_cumulus_y180`) 13.3 % of the frame sits on the ceiling and 38 % of the bright tiles are flat (vanilla 0 % / 43 %: vanilla's flatness is soft grey, not clipped).
+- **Light ladder** (new tuning values, neutral = release look: `MC_SUN_GAIN` on all sun terms, `MC_SUN_HIGH_DIM` dims the sun light at high sun, `MC_SHADOW_DENSITY` raises the optical depth of the light march): sun gain 0.85 / 0.70 / 0.55 → ceil 3.05 / 1.79 / 0.91 %, ≥470 12.3 / 10.3 / 7.8 %, struct 0.178 / 0.178 / 0.164. Shadow density 1.5 with gain 0.85 / 0.70 → 2.19 / 1.35 % (struct 0.184 / 0.173). High-sun dim 0.4 → 2.03 %. Ambient 0.3 (instead of 0.5) with gain 0.85 → 3.01 % = gain 0.85 alone: the sky ambient does not drive the plateau.
+- **Why less light does not give structure**: nits histogram of `k_cumulus_y180`: release 7.1 % of the frame at 500–540 and 13.3 % at 540–560; gain 0.55 9.3 % / 4.1 %; vanilla 0 % above 540. The frame median barely moves (264 → 245 nits). The game's tone curve squeezes everything above ~450 nits into the last ~100 nits, so dimming the clouds only slides the pile-up down; the toward-sun bodies stay on the curve's shoulder even at gain 0.55 (4.1 % ceil there), and the structure metric does not grow.
+- **Where the bright bodies sit in the shader** (`MC_DEBUG_VIEW 5`, cloud light in units of the isotropic sun single scattering, one band per octave): first with the colour per alpha (inscatter / alpha) the scale was bimodal (interiors < 0.5, thin edges ≥ 8: useless); with the premultiplied light the clipped sunlit bodies at `k_cumulus` 11 h sit at **1/8–1/2**, nothing above 1/2. (The white rims in the debug image are the real min-depth colour, stored before the debug override.)
+- **Shoulder** (`MC_SHOULDER`, `MC_SHOULDER_KNEE`, `MC_SHOULDER_POW`; 0 = off): above the knee the premultiplied cloud light grows only with the power (0.5: 4× the knee becomes 2×), applied to the inscatter and the min-depth colour in `RenderCloudMonolithicCS`. A first version with a Reinhard-style roll-off towards knee + room was replaced before it was measured: it flattens the brightest bodies towards an asymptote, the opposite of the goal. Results: see below.
+- **Repeatability**: release 1.0.0 measured twice and the dev pak at release values (`dev0`) give the same numbers: mean ceil 4.54 / 4.49 / 4.52 %, ≥470 13.99 / 13.93 / 13.97 %, struct 0.182 / 0.186 / 0.182; per view within 0.1 % except `k_storm_tower` (lightning, ±0.1). Differences of a few tenths between builds are real. (The first `dbg5` capture, debug view 5 by mistake taken for "dev pak at release values", is not a baseline.)
+- **Shoulder, first round** (shoulder on the main clouds only, before the high layer is added): knee 0.125 / pow 0.5
+  (`sk12p5`) mean ceil 1.24 %, ≥470 3.90 %, struct 0.153; knee 0.25 / pow 0.35 (`sk25p35`) similar. Away from the
+  sun the clipping is gone (cumulus y000 / y090 / y270 and silver y000: ceil 0.00 %, ≥470 0.1-2.4 % instead of
+  12-15 %), the SDR look keeps its shapes. But toward the sun nothing changed: `k_cumulus_y180` ceil 5.8-6.0 %
+  (release 13.3 %), `k_silver_y180` 2.9 %, and the ceiling map shows the red plates in the top half of the frame,
+  the upper clouds near the sun. Cause: the MoodyClouds **high layer** (`McHighLayer`, `MC_HIGH 1`) is added to
+  `inscatter` after the shoulder, so its forward-scattered light toward the sun was never compressed. The lower
+  struct mean is a metric bias: with the bodies below 250 nits only the flat high-layer plates are left in the
+  bright-tile average.
+- Fix (2026-12-06 03:2x): the shoulder now runs once on the whole cloud colour after the high layer;
+  `cloudColorMinDepth` keeps the main clouds' factor (it is stored before the high layer). Rebuilt and re-measured
+  as `sk40p5`, `g85s15sk25`, `hd40s15sk25`, `sk25p5`, `t12p5`, `t25p35` (the old-placement paks are kept in
+  MoodyBot `notes/night6/builds/clouds/_old_shoulder/`).
+- **Shoulder after the high layer** (coarse set, mean ceil / ≥470 / struct): knee 0.4 pow 0.5 (`sk40p5`)
+  0.20 / 9.44 / 0.153; with gain 0.85 and shadow density 1.5, knee 0.25 (`g85s15sk25`) 0.01 / 2.44 / 0.140;
+  high-sun dim 0.4 + shadow 1.5 + knee 0.25 (`hd40s15sk25`) 0.00 / 1.72 / 0.133 (release 4.54 / 13.99 / 0.182).
+  Toward the sun (`k_cumulus_y180`) ceil 13.3 % (release) → 0.5 / 0.1 / 0.0 %: the clipping is gone everywhere.
+  The struct mean falls because it only counts tiles ≥ 250 nits and the bright bodies now sit below that; the
+  share of flat bright tiles stays the same (e.g. y180 38 % release, 31–32 % shoulder builds). In the OBS SDR stills
+  `sk40p5` still reads as bright white cumulus with shading inside, `g85s15sk25` / `hd40s15sk25` read greyer and
+  more overcast (a look judgement for the review, not a metric).
+- Shoulder strength ladder (moved shoulder, release light, mean ceil / ≥470 / struct): knee 0.4 pow 0.5
+  0.20 / 9.44 / 0.153, knee 0.25 pow 0.5 (`sk25p5`) 0.04 / 4.25 / 0.135, knee 0.25 pow 0.35 (`t25p35`)
+  0.00 / 1.07 / 0.124, knee 0.125 pow 0.5 (`t12p5`) 0.00 / 0.45 / 0.142. Every step takes the bright share down
+  monotonically; candidates for the full set: `sk40p5`, `s15sk40` (shadow density 1.5 + knee 0.4), `sk25p5`,
+  `t12p5`, `g85s15sk25`, against release and vanilla.
+- **Full set** (2026-12-06 05:16–06:30, `cloud_full.log`, 21 views: `k_cumulus` ×4, `k_silver` ×4, `k_overcast` ×2,
+  `k_storm_tower` ×2, `k_finale` ×2, `k_valley_dawn` ×2, `t_castle_sunset`, `t_zdar_cumulus` ×4; tags `*_F`),
+  mean ceil % / ≥470 % / struct / flat %:
+
+  | Build | values | ceil | ≥470 | struct | flat | worst view ceil / ≥470 |
+  |---|---|---|---|---|---|---|
+  | vanilla | – | 0.02 | 1.54 | 0.122 | 29.6 | 0.2 / 4.5 |
+  | release 1.0.0 | – | 2.71 | 9.62 | 0.165 | 14.6 | 13.3 (`k_cumulus_y180`) / 22.8 |
+  | `sk40p5` | knee 0.4, pow 0.5 | 0.13 | 5.11 | 0.130 | 19.9 | 1.4 (`k_silver_y090`) / 18.0 |
+  | `s15sk40` | + shadow density 1.5 | 0.07 | 4.17 | 0.135 | 19.0 | 0.9 / 16.2 |
+  | `sk25p5` | knee 0.25, pow 0.5 | 0.03 | 2.43 | 0.120 | 19.3 | 0.3 / 12.5 |
+  | `g85s15sk25` | gain 0.85, shadow 1.5, knee 0.25 | 0.01 | 1.42 | 0.117 | 20.4 | 0.1 / 8.4 |
+  | `t12p5` | knee 0.125, pow 0.5 | 0.00 | 0.27 | 0.118 | 22.3 | 0.0 / 2.6 |
+
+  The ranking of the coarse set holds on all 21 views. Toward the sun (`k_cumulus_y180`, `k_silver_y180`,
+  `t_zdar_cumulus_y180`) release 13.3 / 9.9 / 6.4 % ceil, every shoulder build ≤ 0.5 / 0.8 / 0.0 %. The views
+  without bright clouds (`k_finale`, `k_valley_dawn`, `k_storm_tower_y180`) do not move. One side effect to judge
+  by eye: at `t_castle_sunset_y000` (low sun, no clipping in any build) the shoulder lowers the bright-tile struct
+  from 0.23 (release) / 0.20 (vanilla) to 0.10 (`sk40p5`) and 0.03–0.05 (knee ≤ 0.25): at low sun `g_McSunRef`
+  is small (likely cause, not measured): the knee in sun units sits lower in nits and also catches the lit sunset rims.
+  In the SDR stills the six MoodyClouds builds look nearly the same there (blind sheet: shapes, pink rims and
+  shading match), so the drop is in the HDR nits, not a visible loss in the tone-mapped look.
+- **Blind look review of the full set** (8 views as letter sheets, OBS SDR stills, a reviewer without the key):
+  `sk25p5` > `g85s15sk25` > `s15sk40` ≈ `sk40p5` > `t12p5` > release > vanilla. `sk25p5` keeps the sunlit tops
+  bright with gradients on the rims in every view and the least flat light area of the bright builds;
+  `g85s15sk25` is the same a touch greyer; `s15sk40` / `sk40p5` are livelier but keep 14–17 % of the sky as broad
+  bright patches (`sk25p5` 4–9 %); `t12p5` has no bright patch anywhere and the most visible self-shadow, but reads
+  grey and overcast (fails "not dull" in cumulus, zdar and sunset); release has the largest flat pale areas (up to
+  ~31 % of the sky). Vanilla shows its own, much thinner cloud field (MoodyClouds' coverage is off), not comparable
+  on light. No build showed artifacts or banding. Finalists for the review page: `sk25p5`, `g85s15sk25`,
+  `s15sk40`, `sk40p5`, `t12p5`.
+- **Cost of the shoulder** (2026-12-06 06:31–09:19, MoodyBot `experiments/clouds_cost.py`, MoodyBench
+  `mb_ab r_VolumetricClouds 0 1 8 6` at `t_castle_glade` 13 h; cloudy_no_rain and foggy_storm, mixed and 40° sky
+  view, 2 runs each; paired cloud cost = on − off, ms):
+
+  | Pass (launch state) | cloudy mixed | cloudy sky | storm mixed | storm sky | base off, cloudy mixed |
+  |---|---|---|---|---|---|
+  | release (A) | 2.46 / 2.58 | 1.58 / 1.56 | 2.13 / 2.74 | 2.61 / 2.50 | 6.35 / 5.82 |
+  | release again (A) | 2.53 / 2.62 | 1.58 / 1.57 | 2.24 / 2.75 | 2.63 / 2.51 | 6.20 / 5.80 |
+  | `dev0` = dev pak at release values (B) | 2.41 / 2.36 | 1.62 / 1.65 | 2.18 / 2.80 | 2.61 / 2.49 | 8.46 / 8.08 |
+  | `sk25p5` (B) | 2.58 / 2.59 | 1.72 / 1.74 | 2.27 / 2.96 | 2.75 / 2.60 | 8.40 / 8.08 |
+  | `sk25p5` again (B) | 2.54 / 2.44 | 1.71 / 1.74 | 2.19 / 2.89 | 2.73 / 2.59 | 8.49 / 8.15 |
+  | `s15sk40` (B) | 2.63 / 2.60 | 1.72 / 1.76 | 2.30 / 2.94 | 2.75 / 2.61 | 8.43 / 8.01 |
+
+  - The shoulder costs **≈ +0.1 ms** (sk25p5 vs dev0 in the same state: +0.1 on every view; shadow density 1.5
+    adds nothing measurable on top). The cloud pass itself stays at 1.6–2.9 ms.
+  - The base frame time (clouds off) comes in two states ~2 ms apart, set at game launch, not by the pak: (A)
+    6.2 ms when the game window was not in the foreground at its creation (one screen wake per launch, Steam in
+    front), (B) 8.4 ms when it was (two wakes, game in front from the first second; MoodyBot `display.py watch`
+    log). 9 of 9 launches tonight follow this, including three rain passes with the release cloud pak (two B, one A).
+    Paired costs only compare within the same state; the cloud cost barely moves between states (release A vs
+    dev0 B within ±0.15 ms).
+- **Adopted (2026-12-06, after the review)**: `sk25p5` = `MC_SHOULDER` 1.0, `MC_SHOULDER_KNEE` 0.25,
+  `MC_SHOULDER_POW` 0.5 are the new release values in `Clouds.patch.json` (`## Unreleased`). The other night-6
+  defines stay neutral (`MC_SUN_GAIN` 1, `MC_SUN_HIGH_DIM` 0, `MC_SHADOW_DENSITY` 1). Check: the release pak's
+  `Clouds.cfx` equals `work/Clouds.cfx` (modulo CRLF), and equals the tested dev build `sk25p5` except for the
+  tuning block / include line, with the same define values; cfxb 114322 bytes (dev build 112077 + cfib 3930).
