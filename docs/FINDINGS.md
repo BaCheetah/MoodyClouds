@@ -604,3 +604,84 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   above, one density sample for the rest (vanilla: local density x full height); the distance down runs to the cloud
   base (relief + deck lift, `g_McBaseM`), not to the flat layer bottom. Cost: one extra density lookup per lit view
   sample outside the volume core (beyond ~4 km). User look check (dev pak, 2026-12-07): "Sieht gut aus", adopted.
+
+## 26. A bright jagged seam under the closed storm deck at the horizon (2026-12-07 night, MoodyBot showcase pass 1, release 1.1.1, CloudRes DLL, OBS PQ recording)
+- Shot `k_storm_builds` (Ratbor, 13 h, `semicloudy_clear` → `mw_set foggy_storm 1`, time ratio 600, pan −15°,
+  pitch −6°). Once the storm deck has closed (~7 s), a thin line sits on the horizon above the far treeline for the
+  rest of the shot. It is bright, jagged like a saw blade, and lit pink. It reads as a seam, not as sky. The blind
+  contact-sheet review (Claude subagent, no hint) named it on its own: "a bright cloud band sits on the horizon like
+  a seam".
+- The same shot rendered in night 5 with **1.0.0** (16 h): in its place an evenly bright strip of sky under the deck
+  with soft storm structure above. With 1.1.1 at 16–19 h (preview stills, night 7) the seam is brighter and orange.
+  So it comes with the 1.1.x deck (deck lift §20 / deck cells §22: the bulging underside, cut off where the layer
+  ends?). Cause not checked.
+- `k_storm_tower` (`cloudy_frequent_showers`, 17 h) shows no seam with 1.1.1, nor with 1.0.0. Vanilla shows the
+  flat ochre band of §17 there.
+- Frames: MoodyBot `notes/night7/qc1/storm_n5_vs_p1.png`, `storm_sheet.png` (git-ignored run notes).
+
+## 27. Cost of the 1.1.1 release against vanilla and 1.0.0 (2026-12-07 morning, MoodyBot night 7 block K, `experiments/clouds_cost.py` through `experiments/launch_state.py`, `WHGame.dll` vanilla, Trosky `t_castle_glade` 13 h, MoodySuite `docs/COST.md` key K3)
+- Paired cost of the cloud pass (`mb_ab r_VolumetricClouds 0 1 8 6`, on minus off, ms). The cost moves with the
+  game's launch state (MoodyBot FINDINGS §32), so the comparison that counts is the same-state one: every build
+  measured after an alt-tab out and back (refocused state, cloudy only, one run per launch):
+
+  | Build | cloudy mixed | cloudy sky |
+  |---|---|---|
+  | vanilla | +1.05 | +1.20 |
+  | 1.0.0 | +2.05 | +1.76 |
+  | 1.1.1 (6 launches) | +3.61 … +4.35, median +4.11 | +3.03 … +3.22, median +3.20 |
+
+- **Extra over vanilla: 1.0.0 +1.0 / +0.6 ms, 1.1.1 +3.1 / +2.0 ms** (mixed / sky). 1.1.x roughly triples the
+  extra cost of 1.0.0. Candidates (not split yet): deck cells (§22), edge refinement and the fine octave (§23), base
+  relief and underside shading (§24), the soft shadow rim (§25: one more density lookup per lit sample beyond ~4 km).
+- Full set, 1.1.1, two runs, fast state (Steam in front at launch): cloudy mixed +4.35 / +4.60, cloudy sky +2.96 /
+  +2.87, storm mixed +3.75 / +5.13, storm sky +5.56 / +5.31. Vanilla two runs (base 8.16 / 5.75, state not
+  certain): cloudy +0.96 / +1.07, +1.18 / +1.12, storm +0.97 / +0.95, +1.01 / +0.97. The storm sky view is the
+  worst case of 1.1.1 (~+4.4 over vanilla).
+- In the slow state (most normal launches: game in front) 1.1.1 cloudy mixed is +5.4 to +5.7 (4 launches); 1.0.0
+  +2.45 in one slow-looking launch. Frame time with the clouds on, cloudy mixed: 1.1.1 10.8 (fast) / 14.1 (slow) /
+  12.4 (refocused), vanilla 9.2–9.9.
+- Rule 7 of the suite ("cost without a visible gain is removed"): this is for the user to weigh (look of 1.1.x vs
+  ~2 ms); a per-feature split (dev cfi toggles, one launch, refocused state) would show what each part costs.
+
+## 28. 1.1.1 in the night-7 showcase: thin dawn sky, flat storm deck (2026-12-07 afternoon, user review; MoodyBot FINDINGS §34)
+- `t_dawn_fog` (Trosky, 05:00, `foggy_drizzly_B`, time-lapse ratio 300, cloud map override 1): with 1.0.0 (night 5)
+  a closed cloud layer lit pink from below; with 1.1.1 (night 7) an almost clear sky, faint wisps, bright specks
+  (stars by their fixed position). The user read them as "bright spots instead of clouds". The night-7 compare
+  sheet (MoodyBot `qc.py compare`) shows the same loss on `t_semin_fog` (06:30) and `k_valley_dawn` (05:12).
+- `k_storm_builds`: 1.1.1 builds a flat, structureless dark deck, with the seam of §26 at the horizon; 1.0.0 showed
+  dark cloud masses with a front. The user preferred the night-5 storm.
+- **Feature A/B** (2026-12-07 afternoon, MoodyBot `notes/fix_2026-12-07/`, `showcase.py --preview`, stills via OBS;
+  release values + one change each, `build_dev.py --reset --no-install --set`): full storm (`foggy_storm` 16 h,
+  `k_ratbor` yaw 0) and the dawn sky.
+
+  | build | dawn deck | storm seam |
+  |---|---|---|
+  | 1.1.1 `943216ad` | gone (wisps, specks) | yes |
+  | 1.0.0 | closed, lit | no (structured sky, bright gap) |
+  | `MC_DECK_CELLS` 0 `faed5f37` | gone | yes |
+  | `MC_DECK_LIFT` 0 `5f6bfb65` | gone | yes |
+  | `MC_EDGE_CLEAN` 0 `bec7e2ba` | gone | yes |
+  | `MC_RELIEF_M` 0 `bbf2e8ee` | **back** | yes |
+
+  The base relief (§24) erases thin layers: `reliefH = MC_RELIEF_M / thickness`, so 500 m of relief on a layer
+  thinner than 500 m lifts the base through the whole layer wherever the Worley value is low. The seam does not
+  come from any of the four 1.1.0 features tested.
+- Change: `MC_RELIEF_MAX` 0.5, `reliefH = min(MC_RELIEF_M / thickness, MC_RELIEF_MAX)`: layers of 1 km and more
+  unchanged, thinner ones keep at least their upper half. Patch regenerated, CHANGELOG `## Unreleased`, build
+  `469ed54b` (`dist/MoodyClouds-1.1.1-unreleased.zip`).
+- **Storm seam: the HDR shoulder** (§19). Round 2 (same scene, full storm, yaw 0): 1.1.0 release: seam; release +
+  relief cap with `MC_SHADOW_RIM` 0 `5d17c3ba`: seam; with `MC_SHOULDER` 0 `4fc984b3`: **no seam, and the storm
+  sky has structure again** (dark masses, a lighter gap, like 1.0.0). The shoulder measures the cloud light in units
+  of the sun's single scattering (`g_McSunRef`); storm profiles dim the sun to almost nothing, so every storm cloud
+  sat far above the knee and was compressed by the power 0.5: the deck went flat, and the far band at the horizon,
+  lit differently, stood out as the jagged seam.
+- Relief cap check (round 2, release values + cap `469ed54b` vs 1.1.1): dawn deck back; `cloudy_no_rain` undersides
+  from below unchanged; `summer_overcast` from below a little more closed (a thinner layer, now capped).
+- Tried first: shoulder unit = sun + ambient sky light on the clouds (`c_fix2` `98b33fb9`): seam and flat deck
+  stayed (round 3), dropped.
+- Change: the shoulder fades out with the global cloudiness, `MC_SHOULDER_GREY0` 0.55 → `GREY1` 0.8 (weight
+  `saturate(MC_SHOULDER) × (1 − smoothstep)`); `foggy_storm` has cloudiness 0.75 (§14 debug table), weight ~0.1;
+  fair-weather 0.41 keeps the full shoulder, `cloudy_no_rain` 0.6 ~0.9. Round 4 (`83b852cd` = relief cap + this):
+  storm at yaw 0 and −90 structured, no seam, the same as `MC_SHOULDER` 0; dawn deck there. The sunlit cumulus check
+  failed twice on the weather (rain carried over, §33 of MoodyBot), so fair skies are checked in the showcase
+  re-render (code path unchanged below cloudiness 0.55).

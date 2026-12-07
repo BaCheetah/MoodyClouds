@@ -110,6 +110,9 @@
     "#define MC_RELIEF_SHADE       0.35",
     "// MoodyClouds: base relief: share of the layer above the base over which the shading fades out",
     "#define MC_RELIEF_SHADE_H     0.25",
+    "// MoodyClouds: base relief: largest share of the layer thickness the base may rise (thin layers: 500 m of relief",
+    "// lifted the base through the whole layer and erased thin dawn / fog-day decks, 2026-12-07)",
+    "#define MC_RELIEF_MAX         0.5",
     "// MoodyClouds: sun shadow volume rim: share of the volume width (16 km) over which the sky / ground light fades from the",
     "// volume to the estimate outside it (0 = vanilla hard seam, a square in the sky)",
     "#define MC_SHADOW_RIM         0.25",
@@ -268,6 +271,12 @@
     "#define MC_SHOULDER           1.0",
     "#define MC_SHOULDER_KNEE      0.25",
     "#define MC_SHOULDER_POW       0.5",
+    "// MoodyClouds: the shoulder fades out on grey skies, from cloudiness MC_SHOULDER_GREY0 to GREY1. It measures the",
+    "// cloud light against the sun, which storm and overcast profiles dim to almost nothing: every storm cloud sat far",
+    "// above the knee, the deck went flat and a jagged bright seam showed at the horizon (2026-12-07). Sunlit fair-",
+    "// weather bodies, which the shoulder is for, keep it.",
+    "#define MC_SHOULDER_GREY0     0.55",
+    "#define MC_SHOULDER_GREY1     0.8",
     "// MoodyClouds: tuning end",
     ""
    ]
@@ -422,7 +431,7 @@
     "\tconst float lift = MC_DECK_LIFT * smoothstep(MC_DECK_LIFT_C0, MC_DECK_LIFT_C1, param.cloudiness) * (1.0f - tower);",
     "\t// MoodyClouds: base relief (every layer, towers included): the base rises between the bulges of a mid-size Worley",
     "\t// noise in two sizes, so an underside is no longer one plane; only sampled in the band the relief can reach",
-    "\tconst float reliefH = MC_RELIEF_M / max(param.thickness, 1.0f);",
+    "\tconst float reliefH = min(MC_RELIEF_M / max(param.thickness, 1.0f), MC_RELIEF_MAX);",
     "\tfloat relief = 0.0f;",
     "\tfloat reliefR = 0.5f;",
     "\t[branch] if (reliefH > 0.0f && h < lift + reliefH + MC_DECK_SOFT + MC_RELIEF_SHADE_H)",
@@ -1139,6 +1148,7 @@
     "\t// (premultiplied inscatter) in units of the isotropic sun single scattering; above the knee it grows only with",
     "\t// a power < 1, so the brightest lit bodies keep their gradients instead of piling up at the display peak",
     "\tfloat mcShoulderX = 0.0f;",
+    "\tconst float mcShW = saturate(MC_SHOULDER) * (1.0f - smoothstep(MC_SHOULDER_GREY0, MC_SHOULDER_GREY1, cloudiness));",
     "\t[branch] if (g_McSunRef > 0.0f && (MC_SHOULDER > 0.0f || MC_DEBUG_VIEW > 4.5f))",
     "\t{",
     "\t\tconst float x = dot(inscatter.xyz, float3(0.2126f, 0.7152f, 0.0722f)) / g_McSunRef;",
@@ -1148,7 +1158,7 @@
     "\t\t\tconst float xs = MC_SHOULDER_KNEE * pow(x / MC_SHOULDER_KNEE, MC_SHOULDER_POW);",
     "\t\t\t// MoodyClouds: the min-depth colour gets the main clouds' factor here; the cloud colour itself is",
     "\t\t\t// shouldered below, after the high layer is added (it clipped toward the sun otherwise)",
-    "\t\t\tcloudColorMinDepth.xyz *= lerp(1.0f, xs / x, saturate(MC_SHOULDER));",
+    "\t\t\tcloudColorMinDepth.xyz *= lerp(1.0f, xs / x, mcShW);",
     "\t\t}",
     "\t}",
     ""
@@ -1178,7 +1188,7 @@
     "\t\tif (MC_SHOULDER > 0.0f && xt > MC_SHOULDER_KNEE)",
     "\t\t{",
     "\t\t\tconst float xts = MC_SHOULDER_KNEE * pow(xt / MC_SHOULDER_KNEE, MC_SHOULDER_POW);",
-    "\t\t\tinscatter.xyz *= lerp(1.0f, xts / xt, saturate(MC_SHOULDER));",
+    "\t\t\tinscatter.xyz *= lerp(1.0f, xts / xt, mcShW);",
     "\t\t}",
     "\t}"
    ]
