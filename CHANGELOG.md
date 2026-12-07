@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Storm-Style Cells on Grey Skies**: cloudy, overcast and shower skies take the look of the storm clouds: bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a thin, flat sheet.
+- **Clean Cloud Edges**: clouds get clear, dense silhouettes instead of a milky frayed rim; soft wisps stay only at the cloud base. Fair-weather clouds are denser. Where the view ray enters a cloud, its edge is searched precisely, and near clouds get a finer detail layer.
+- **Cirrocumulus With Identity**: the high cloudlets no longer cover half the sky with fine grain. They come in separate fields with clear edges, bigger and thicker cells in the middle, and much more rarely. Once in a while a field shows clear mackerel rows.
 - **Soft Cloud Bases on Grey Skies**: on cloudy weather the cloud base rises into the layer, by up to about 1 km on a typical cloudy sky (`MC_DECK_LIFT` 0.3, ramped in between cloudiness 0.35 and 0.6, not on storm towers). The base hangs lower in soft bulges, fades in over a wider band and frays out, so from below the deck no longer reads as one flat sheet. Fair-weather cumulus keeps its flat base.
 - **HDR Highlights**: sunlit cloud bodies keep their gradients on HDR displays instead of piling up into flat white areas at the display peak. A soft shoulder compresses the cloud light above a knee (`MC_SHOULDER` 1, `MC_SHOULDER_KNEE` 0.25, `MC_SHOULDER_POW` 0.5): toward the sun the share of the frame at the HDR ceiling drops from 13 % to under 1 %. Cost about 0.1 ms.
 - **Links**: the readme points to the Nexus pages of MoodyRain, MoodyClouds and MoodyWeather, and credits [KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored, which the Moody mods are developed and tested with.

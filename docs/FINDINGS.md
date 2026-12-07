@@ -481,3 +481,72 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   `cloudy_frequent_showers` 17 h towards the horizon shows a dark band with a straight lower edge (likely the
   horizon band of §17, not checked against lift off); cost not measured (one extra noise sample per lookup in the
   lifted band, grey skies only).
+
+## 21. Cirrocumulus grain: Nexus feedback, rework in progress (2026-12-07 night, MoodyBot `cloud_hdr_ab.py --set alto`, OBS source shots, kutna `k_fields_sky`, `cloudy_no_rain` 15 h + `semicloudy_clear` 16 h, 20 degrees up x 4 directions; run notes MoodyBot `notes/alto_2026-12-07/`)
+- Feedback (Nexus, 2026-12-06): "finely textured appearance, forming lots of small clusters" over about half of a blue
+  afternoon sky; a second user called it cirrocumulus.
+- Which layer: confirmed as our cirrocumulus (`McHighLayer`, alto branch). A build with `MC_ALTO 0` removes the
+  milky, finely grained sheets over the blue (up to 9.8 % of the pixels change by > 8 grey levels against the
+  installed build, `a_semi16_y180`); the volumetric layer is the same.
+- Cause (code): one Perlin-Worley cell pattern at 6x the high tile (cells ~0.4-1.6 km at 9 km), a fine fBm field
+  mask with 45 % cover and a soft 0.3 edge, full from cloudiness 0.4: uniform grain over large parts of the sky on
+  every cloudy day.
+- Rework (`work/Clouds.cfx`, not in the patch yet): separate fields from a large Worley fBm (`MC_ALTO_FIELD` 0.12,
+  `MC_ALTO_COVER` 0.22, edge 0.06), a core with bigger, thicker cells and smaller, thinner ones at the edge
+  (`MC_ALTO_CORE`, `MC_ALTO_SCALE` / `_EDGE`, `MC_ALTO_EDGE_THIN`), bent mackerel rows (`MC_ALTO_ROWS`,
+  `_ROW_ANGLE`, `_ROW_WARP`, `_ROW_DEPTH`, faded out where a pixel covers a quarter row), cells from the fine Worley
+  fBm (channel B) with a cell threshold (`MC_ALTO_CELL` / `_EDGE`) and a finer octave fraying the edges
+  (`MC_ALTO_FRAY`); fade-in from cloudiness 0.25 instead of 0.15. Cost: up to 4 more noise samples per pixel inside
+  a field.
+- Rounds (dense variants with `MC_ALTO_COVER` 0.5 so a field is in view):
+  1. default cover 0.22: no field in any of the 8 views (vs `MC_ALTO 0`: <= 0.2 % pixels differ). Rarer as wanted.
+  2. dense, cells from channel R, threshold 0 in the core: smooth opaque white stripes, no cells. Cause: with the
+     mask at 1 the old threshold `1 - mask` is 0, every cell fills.
+  3. own cell threshold, rows 32: still smooth parallel stripes like contrails. Channel R has only 4 cells per
+     noise tile (~3 km cells at scale 3.5, 6 km stretched): cells merge into the rows.
+  4. cells from channel B, scale 2.5 / 4, rows 20, depth 0.6: separate elongated blobs in rows, too big, smooth and
+     opaque ("sausages").
+  5. scale 4 / 6.5, fray 0.5, opacity 1.2: small soft frayed puffs, natural, but the rows no longer read; row depth
+     0.85 (round 5b) changed little in these views (the field edge was in view).
+- User pick: round 5 (soft frayed puffs) as the default (`MC_ALTO_ROW_DEPTH` 0.3), with readable rows only as a rare
+  "easter egg": `MC_ALTO_EGG0/1` 0.82/0.9 on the field noise's B channel switch a field to deep rows of bigger,
+  stretched cells (`MC_ALTO_EGG_SCALE` 2.5, `MC_ALTO_EGG_STRETCH` 2). Forced everywhere (`eggdense`): long readable
+  row pieces like round 3. Open: a view that shows a field core; the high layer is lit flat (light x alpha), so
+  "brighter in the middle" comes only from thickness. Cost: not measured (measured before a release).
+
+## 22. Deck cells: the storm cell look on grey skies (2026-12-07 night, same runs as §21, `--set cells` / `alto`)
+- User: storm clouds are the highlight (clear single cells even under a closed cover); on non-storm skies single
+  clouds look great, but merged areas read unnaturally thin and lose all structure from below.
+- Storm vs grey sky inputs (§3): storm base 0.5 km, thickness 4 km, base/height ratio 0.5, turbulence 0.9, plus our
+  tower path (`MC_STORM_DENSITY` 1.5, no top rounding, anvil); cloudy base 3.6 km, ratio 0.046 (density peak at the
+  floor), turbulence 0.53. On decks the envelope saturates (§16), so the billow erosion cannot cut valleys.
+- Change: `MC_DECK_CELLS` 1 (ramp `MC_DECK_LIFT_C0/C1`, not on towers): density peak moved to `MC_DECK_CELL_PEAK`
+  0.45 of the layer, billow erosion `MC_DECK_CELL_EROSION` 0.85 (0.6 elsewhere), envelope capped at
+  `MC_DECK_CELL_CAP` 0.8 for the erosion, density x `MC_DECK_DENSITY` 1.5.
+- Result (`nocells` vs `cells`, PQ structure / flat bright tiles): `summer_overcast` 13 h up 0.038 -> 0.061 /
+  56.5 -> 29.8 % and 0.052 -> 0.080 / 47.1 -> 24.4 % (a cell pattern with small gaps instead of one sheet);
+  `cloudy_frequent_showers` 17 h up 0.116 -> 0.196 / 5.6 -> 1.4 % and 0.091 -> 0.148 / 50.0 -> 0.0 % (heavier,
+  darker undersides with separate cells); `cloudy_no_rain` 13 h +0.006 structure (slightly more defined). The storm
+  reference view (`foggy_storm_no_rain` 17.5 h) was a dark uniform sky, useless as a reference: next time the
+  showcase storm scene.
+
+## 23. Clean edges, fair density, edge refinement, fine octave (2026-12-07 night, `--set alto`, `edgesoff2` vs `edges2`)
+- User: fair-weather clouds look frayed, could be denser; asked what "burning" frame time could buy (clean edges and
+  soft fringes where wanted).
+- Why edges are soft: the view march has the user's 96 steps over up to 20 km (~200 m steps, an entry edge lies
+  anywhere between two samples, jitter + reprojection smear it), a slow density ramp at the edge, and one detail
+  erosion everywhere. Release users also render the clouds at 1/3 resolution (no CloudRes patch).
+- Changes: `MC_EDGE_CLEAN` 0.7 / `MC_EDGE_W` 0.15 (above the soft base band `MC_EDGE_SOFT_BASE` 0.12 the edge ramps to
+  most of the density at once, detail erosion halved there), `MC_FAIR_DENSITY` 1.3 below the deck ramp,
+  `MC_EDGE_REFINE` 1 with `MC_EDGE_REFINE_STEPS` 4 (empty -> cloud steps of the view march: bisection to the edge, the
+  missed segment is accumulated; entry edges only, exits stay coarse), `MC_DETAIL_FINE` 0.35 (a 3.7x finer octave of
+  the detail noise, faded out 1.5 -> 5 km).
+- Result (PQ structure, 8 views): +5 to +28 % in every view (cloudy 15 h 0.092 -> 0.118, 0.084 -> 0.094, 0.098 ->
+  0.115, 0.102 -> 0.125; semicloudy 16 h 0.160 -> 0.169, 0.128 -> 0.149, 0.132 -> 0.152, 0.127 -> 0.152). In the
+  shots: clear, dense silhouettes, the milky frayed rim is gone, small clouds compact instead of shredded.
+- Pak size: +16 KB in total over 1.0.0 + deck lift (cfx +5.5 KB, cfxb +5 KB, dev cfi/cfib +5 KB); the cfxb is the
+  tokenized script (`edges2` and `edgesoff2` have byte-identical cfxb, 118364 bytes, only the cfib differs); the GPU
+  code is built by the game into the user cache. `noise3d.dds` stays 9.59 MB (97 % of the pak). A 256^3 volume
+  would be ~73 MB VRAM and a ~75 MB zip; not pursued (bandwidth at mip 0, the fine octave covers the near range).
+- Cost: not measured (the user measures before a release).
+
