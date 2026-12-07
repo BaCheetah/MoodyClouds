@@ -31,8 +31,10 @@ PERFORMANCE
   MoodyClouds costs a little more GPU time than vanilla clouds: up to about +0.5 ms per frame on a cloudy
   day and about +0.1 ms in storms in the measured scenes; skies with many broken clouds and open gaps
   cost more (up to about +3 ms in an earlier test). Per rendered frame, without frame generation;
-  RTX 5070 Ti, 2560x1440, Volumetric Effects on Experimental. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper,
-  with less fine detail on near clouds.
+  RTX 5070 Ti, 2560x1440, Volumetric Effects on Experimental. Lower Volumetric Effects settings
+  render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
+  These numbers were measured with 1.0.0. 1.1.0 does more work on grey skies (cells, clean edges,
+  structured undersides), so expect it to cost somewhat more there; new numbers will follow.
 
 NOTES
   - Not a Mods\ folder mod: it overrides engine files, so Vortex / the in-game mod list cannot load it.

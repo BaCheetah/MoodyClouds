@@ -22,14 +22,18 @@
 
 ### 1. Cloud Bodies
 - **Billows and cauliflower heads**: each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
-- **Flat bases, rounded tops**: clouds sit on a common base and narrow into heads; edges fray into wisps at the bottom and stay billowy at the top.
+- **Flat bases, rounded tops**: fair-weather clouds sit on a common base and narrow into heads.
+- **Clean edges**: clouds have clear, dense silhouettes instead of a milky, frayed rim; soft wisps stay only at the cloud base. The edge of every cloud is searched precisely, and near clouds get a finer detail layer.
 - **Storm towers with anvils**: on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
-- **Structured grey skies**: on cloudy, overcast and stormy days the clouds keep their shapes and gaps instead of merging into a flat grey sheet.
+- **Storm-style cells on grey skies**: cloudy, overcast and shower skies show bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a flat grey sheet.
+- **Structured undersides**: seen from below, the base hangs lower in rounded bulges with lighter seams between them, and low-hanging bulges are shaded darker, so an underside is never one smooth flat plate.
+- **Soft bases on grey skies**: on cloudy weather the cloud base rises into the layer and hangs lower in soft, uneven bulges that fray out, so from below the deck no longer reads as one flat sheet.
 - **Closed storm decks**: heavy decks (storms, heavy overcast) close their small gaps, so no bright sunlit specks sit on a dark ceiling.
 
 ### 2. Light That Glows
 - **Silver linings**: thin edges light up when you look towards the sun.
 - **Light inside the cloud**: light scatters deep into the cloud bodies, so clouds have bright tops, shaded undersides and real volume.
+- **HDR highlights**: on HDR displays sunlit cloud bodies keep their gradients instead of piling up into flat white areas at the display peak.
 - **No dark rims**: sky light reaches cloud tops and edges; the dark "powder" skin only shows on the side facing away from you.
 - **Sunsets and nights**: clouds glow orange and pink at sunset, and stay faintly visible in moonlight.
 - **Structured storms**: storms keep vanilla's darkness but show shelf edges, layered undersides and light breaking through thin spots. Lightning flashes brighten the whole cloud deck.
@@ -40,7 +44,7 @@
 
 ### 4. High Clouds
 - **Cirrus**: wind-swept fibres high above on fair days, streaming across the sky in long, gently bent strands.
-- **Cirrocumulus**: fine dappled fields on cloudy days.
+- **Cirrocumulus**: now and then separate fields of high cloudlets with clear edges and bigger, thicker cells in the middle; once in a while a field shows clear mackerel rows.
 - **Hidden under overcast**: they fade out when the sky closes up, and glow with the sunset.
 
 ### 5. Rain Shafts in the Distance
@@ -70,6 +74,8 @@
 ---
 
 ## Performance & Tested Setup
+
+> These numbers were measured with MoodyClouds 1.0.0. 1.1.0 does more work on grey skies (storm-style cells, clean edges, structured undersides), so expect it to cost somewhat more there; new numbers will follow.
 
 Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera for both, paired medians of two runs each:
 

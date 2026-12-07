@@ -550,3 +550,38 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   would be ~73 MB VRAM and a ~75 MB zip; not pursued (bandwidth at mip 0, the fine octave covers the near range).
 - Cost: not measured (the user measures before a release).
 
+
+## 24. Flat undersides seen from below: base relief and underside shading (2026-12-07, MoodyBot `cloud_hdr_ab.py --set relief`, kutna `k_fields_sky`, OBS source shots + PQ frames, run notes MoodyBot `notes/relief_2026-12-07/`)
+- User report (third time, after §20 deck lift and §22 deck cells): looking up, cloud undersides are smooth flat
+  plates; structure only at the rim. Seen in the release 1.1.0 pak as well: `cloudy_no_rain` 13 h and
+  `cloudy_frequent_showers` 17 h show large uniform grey plates, storm 13 h a uniform dark ceiling.
+- Cause (code reading): (1) storm towers skip the deck lift, their base is one plane (`h / MC_BASE_SHARP`, ~240 m
+  ramp at a fixed height); (2) the deck lift varies only on 12 km tiles, so up close it is a plane as well;
+  (3) the light at the base depends only on the height in the layer (`hc` in the ambient and ground terms) and on
+  the sun shadow, which is saturated under a thick body: a plane base gets one colour; (4) since the clean edges
+  (§23) the ray is opaque a few metres past the base, so only that colour is seen.
+- Change (`work/Clouds.cfx`): base relief for every layer, towers included: the base rises by up to `MC_RELIEF_M`
+  between the bulges of a Worley noise (noise G, tile `MC_RELIEF_TILE`, plus `MC_RELIEF_FINE` of a 2.8x finer one;
+  bulge centres hang lowest), sampled only in the band the relief can reach; and underside shading: the view march
+  scales the in-scattered light of a sample by `1 - MC_RELIEF_SHADE * (2r - 1)` (r = relief noise, bulges darker,
+  raised valleys brighter), faded out over `MC_RELIEF_SHADE_H` 0.25 of the layer above the base (`g_McShade` /
+  `g_McShadeUse`, 1 outside the view march). Cost: up to two noise samples per density lookup in the base band.
+- A/B (release `rel110` vs `relief1` = tile 2500 m, 500 m, fine 0.35, shade 0.35 vs `relief2` = 4000 m, 700 m,
+  fine 0.45, shade 0.5; PQ structure / flat bright tiles):
+
+  | View | rel110 | relief1 | relief2 |
+  |---|---|---|---|
+  | cloudy 13 h up y000 | 0.140 / 13.6 % | 0.148 / 12.5 % | 0.145 / 13.9 % |
+  | cloudy 13 h up y180 | 0.105 / 36.3 % | 0.109 / 34.0 % | 0.110 / 33.5 % |
+  | overcast 13 h up | 0.073 / 38.2 % | 0.084 / 33.1 % | 0.089 / 35.3 % |
+  | showers 17 h up | 0.239 / 0.0 % | 0.228 / 0.0 % | 0.245 / 3.1 % |
+
+  The tile metric barely moves (it counts tiles >= 250 nits; the grey undersides sit below that), but in the
+  shots the plates turn into lumpy undersides with darker bulges and lighter seams: relief1 fine and cottony,
+  relief2 bigger bulges with more contrast. Storm 13 h / 17 h from below: no visible change (a dark, hazy ceiling,
+  p99 34-100 nits).
+- Adopted (user pick, 2026-12-07): `relief1` = `MC_RELIEF_M` 500, `MC_RELIEF_TILE` 2500, `MC_RELIEF_FINE` 0.35,
+  `MC_RELIEF_SHADE` 0.35, `MC_RELIEF_SHADE_H` 0.25 as release values (patch regenerated, MoodyClouds 1.1.0).
+  Cost not measured: the suite cost run (MoodyClouds 1.1.0 vs vanilla, plus MoodyRain 1.2.0 vs vanilla rain) was
+  cut for time and goes to the night shift (MoodyBot `reports/cost_2026-12-07/`). The 1.1.0 docs keep the 1.0.0
+  table with a note that grey skies cost somewhat more.

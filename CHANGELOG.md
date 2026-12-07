@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+- **Structured Undersides**: seen from below, clouds are no longer smooth flat plates. The base hangs lower in rounded bulges about 2.5 km wide (finer ones between them), with lighter seams in between, and the low-hanging bulges are shaded darker. Works on every cloud type, storm towers included.
 - **Storm-Style Cells on Grey Skies**: cloudy, overcast and shower skies take the look of the storm clouds: bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a thin, flat sheet.
 - **Clean Cloud Edges**: clouds get clear, dense silhouettes instead of a milky frayed rim; soft wisps stay only at the cloud base. Fair-weather clouds are denser. Where the view ray enters a cloud, its edge is searched precisely, and near clouds get a finer detail layer.
 - **Cirrocumulus With Identity**: the high cloudlets no longer cover half the sky with fine grain. They come in separate fields with clear edges, bigger and thicker cells in the middle, and much more rarely. Once in a while a field shows clear mackerel rows.
