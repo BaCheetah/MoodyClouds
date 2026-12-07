@@ -33,7 +33,7 @@ PERFORMANCE
   cost more (up to about +3 ms in an earlier test). Per rendered frame, without frame generation;
   RTX 5070 Ti, 2560x1440, Volumetric Effects on Experimental. Lower Volumetric Effects settings
   render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
-  These numbers were measured with 1.0.0. 1.1.0 does more work on grey skies (cells, clean edges,
+  These numbers were measured with 1.0.0. 1.1 does more work on grey skies (cells, clean edges,
   structured undersides), so expect it to cost somewhat more there; new numbers will follow.
 
 NOTES

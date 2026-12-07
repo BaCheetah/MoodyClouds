@@ -75,7 +75,7 @@
 
 ## Performance & Tested Setup
 
-> These numbers were measured with MoodyClouds 1.0.0. 1.1.0 does more work on grey skies (storm-style cells, clean edges, structured undersides), so expect it to cost somewhat more there; new numbers will follow.
+> These numbers were measured with MoodyClouds 1.0.0. 1.1 does more work on grey skies (storm-style cells, clean edges, structured undersides), so expect it to cost somewhat more there; new numbers will follow.
 
 Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera for both, paired medians of two runs each:
 

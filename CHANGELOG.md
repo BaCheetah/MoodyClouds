@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 - **No Square in the Sky**: the cloud light no longer switches hard at the edge of the game's 16 km sun shadow volume around the player, which showed as a square (or a V at its corner) across overcast skies, most clearly at night and on the structured undersides. The light from above and below now fades over a 4 km rim (`MC_SHADOW_RIM` 0.25), and outside the volume it is estimated from the cloud column above and the real cloud base instead of the flat layer.
 
 ## 1.1.0
