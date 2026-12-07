@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **No Square in the Sky**: the cloud light no longer switches hard at the edge of the game's 16 km sun shadow volume around the player, which showed as a square (or a V at its corner) across overcast skies, most clearly at night and on the structured undersides. The light from above and below now fades over a 4 km rim (`MC_SHADOW_RIM` 0.25), and outside the volume it is estimated from the cloud column above and the real cloud base instead of the flat layer.
+
 ## 1.1.0
 - **Structured Undersides**: seen from below, clouds are no longer smooth flat plates. The base hangs lower in rounded bulges about 2.5 km wide (finer ones between them), with lighter seams in between, and the low-hanging bulges are shaded darker. Works on every cloud type, storm towers included.
 - **Storm-Style Cells on Grey Skies**: cloudy, overcast and shower skies take the look of the storm clouds: bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a thin, flat sheet.

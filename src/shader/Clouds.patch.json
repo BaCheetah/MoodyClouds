@@ -11,7 +11,8 @@
     "// MoodyClouds: tuning begin",
     "// dev view: 0 = off (release), 1 = shader inputs as numbers (top left), 2 = red tint (pak check), 3 = noise volume R G B A slices (top left),",
     "// 4 = split screen: left half vanilla density, right half MoodyClouds (same frame, same light),",
-    "// 5 = cloud light in shoulder units as bands, one per octave (dark blue < 1/16 .. green < 1 .. red < 8, white above)",
+    "// 5 = cloud light in shoulder units as bands, one per octave (dark blue < 1/16 .. green < 1 .. red < 8, white above),",
+    "// 6 = light source of the frontmost cloud sample: green = sun shadow volume, red = estimate, between = MC_SHADOW_RIM blend",
     "#define MC_DEBUG_VIEW         0",
     "// MoodyClouds: brightness of the dev view numbers (x sky light; lower if they bloom)",
     "#define MC_DEBUG_BRIGHT       0.25",
@@ -109,6 +110,9 @@
     "#define MC_RELIEF_SHADE       0.35",
     "// MoodyClouds: base relief: share of the layer above the base over which the shading fades out",
     "#define MC_RELIEF_SHADE_H     0.25",
+    "// MoodyClouds: sun shadow volume rim: share of the volume width (16 km) over which the sky / ground light fades from the",
+    "// volume to the estimate outside it (0 = vanilla hard seam, a square in the sky)",
+    "#define MC_SHADOW_RIM         0.25",
     "// MoodyClouds: how much cloud tops narrow into rounded heads (not for storm towers)",
     "#define MC_TOP_ROUND          0.35",
     "// MoodyClouds: storm towers: layer thickness in metres where the tower look starts / is full",
@@ -306,6 +310,11 @@
     "// (g_McShadeUse, set by the view march right before AccumulateRadiance; 1 elsewhere)",
     "static float g_McShade = 1.0f;",
     "static float g_McShadeUse = 1.0f;",
+    "// MoodyClouds: height of the cloud base (deck lift + relief) above the flat layer bottom at the last density lookup, m",
+    "static float g_McBaseM = 0.0f;",
+    "// MoodyClouds: dev view 6: weight of the sun shadow volume in the last light lookup (0 = estimate, 1 = volume)",
+    "static float g_McInShadow = 0.0f;",
+    "static float g_McInShFirst = -1.0f;   // of the frontmost lit view sample (-1 = none)",
     "",
     "// MoodyClouds: Henyey-Greenstein phase x 4 pi (1 = isotropic, same scale as the vanilla Mie table)",
     "float McHG(in float cosT, in float g)",
@@ -361,6 +370,7 @@
     "\tconst float baseRatio = lp.w;",
     "",
     "\tg_McShade = 1.0f;",
+    "\tg_McBaseM = 0.0f;",
     "\tconst float3 pc = posWS.xyz + param.baseOffset.xyz;   // cloud space: moves with the wind, z = height above base",
     "\tconst float h = saturate(pc.z / param.thickness);      // 0 = base, 1 = top",
     "\tconst float horizontal = VolCloudMaskTex.SampleLevel(param.linearWrapSampler, pc.xy * (1.0f / 30000.0f), 0.0f).r - (1.0f - localCloudiness);",
@@ -431,6 +441,7 @@
     "\t\tconst float bulge = param.noiseTex.SampleLevel(param.linearWrapSampler,",
     "\t\t\tfloat3(pc.xy, pc.z * 0.25f) * (1.0f / MC_DECK_LIFT_TILE), 0.0f).g;",
     "\t\tconst float base = lift * (1.0f - MC_DECK_LIFT_VAR * bulge) + relief;",
+    "\t\tg_McBaseM = base * param.thickness;",
     "\t\tconst float soft = lerp(MC_BASE_SHARP, MC_DECK_SOFT, lift / max(MC_DECK_LIFT, 1e-5f));",
     "\t\thl = saturate((h - base) / max(1.0f - base, 1e-3f));",
     "\t\tm *= smoothstep(base, base + soft, h);",
@@ -438,6 +449,7 @@
     "\telse",
     "\t{",
     "\t\thl = saturate((h - relief) / max(1.0f - relief, 1e-3f));",
+    "\t\tg_McBaseM = relief * param.thickness;",
     "\t\tm *= saturate((h - relief) / MC_BASE_SHARP);",
     "\t}",
     "\t// MoodyClouds: base relief shading for the view march: bulges darker, valleys brighter, fading out upwards",
@@ -499,6 +511,94 @@
     "#else",
     "\treturn GetCloudDensityVanilla(posWS, param);",
     "#endif"
+   ]
+  },
+  {
+   "at": 710,
+   "remove": 0,
+   "ctx": "e250491faaefa127",
+   "insert": [
+    "\t// MoodyClouds: weight of the shadow volume: 1 in its core, fading to 0 over MC_SHADOW_RIM at its rim (vanilla",
+    "\t// switches hard at the rim: a square in the sky)",
+    "\tconst float2 mcRimD = min(shadowTC.xy, 1.0f - shadowTC.xy);",
+    "\tconst float mcVolW = (MC_SHADOW_RIM > 0.0f) ? smoothstep(0.0f, MC_SHADOW_RIM, min(mcRimD.x, mcRimD.y))",
+    "\t\t: ((min(mcRimD.x, mcRimD.y) >= 0.0f) ? 1.0f : 0.0f);",
+    "\tg_McInShadow = mcVolW;   // MoodyClouds: dev view 6"
+   ]
+  },
+  {
+   "at": 711,
+   "remove": 1,
+   "ctx": "a70d988ea75057f3",
+   "insert": [
+    "\t// MoodyClouds: low detail samples use the volume alone only in its core; in the rim they take the blend below",
+    "#if %_RT_SAMPLE5",
+    "\tif(lowDetail && mcVolW > 0.0f && shadowTC.z >= 0.0f && shadowTC.z <= 1.0f)",
+    "#else",
+    "\tif(lowDetail && mcVolW >= 1.0f && shadowTC.z >= 0.0f && shadowTC.z <= 1.0f)",
+    "#endif"
+   ]
+  },
+  {
+   "at": 724,
+   "remove": 5,
+   "ctx": "68e3c1238f43688a",
+   "insert": [
+    "\t\tconst bool inShadowTex = mcVolW > 0.0f;   // MoodyClouds: inside the volume (rim included)"
+   ]
+  },
+  {
+   "at": 757,
+   "remove": 1,
+   "ctx": "ba6613430c6f1942",
+   "insert": [
+    "\t\t\tfloat2 mcVolYZ = 0.0f;   // MoodyClouds: sky / ground optical thickness from the volume ...",
+    "\t\t\tfloat2 mcEstYZ = 0.0f;   // ... and estimated without it; blended by mcVolW",
+    "\t\t\t[branch] if(inShadowTex)"
+   ]
+  },
+  {
+   "at": 775,
+   "remove": 0,
+   "ctx": "816fe33692810590",
+   "insert": [
+    "\t\t\t\tmcVolYZ = opticalThicknessCombined.yz;"
+   ]
+  },
+  {
+   "at": 776,
+   "remove": 1,
+   "ctx": "d425cb0384f42e59",
+   "insert": [
+    "\t\t\t[branch] if (mcVolW < 1.0f)"
+   ]
+  },
+  {
+   "at": 778,
+   "remove": 2,
+   "ctx": "dd7e895606ab5b72",
+   "insert": [
+    "\t\t\t\t// MoodyClouds: estimate like the volume path: the local density over the first third, then one sample",
+    "\t\t\t\t// for the rest of the column above (vanilla: local density x full height, blind to the column); the",
+    "\t\t\t\t// distance down is measured to the cloud base (relief, deck lift), not to the flat layer bottom",
+    "\t\t\t\tconst float mcBaseM = g_McBaseM;",
+    "\t\t\t\tconst float dTop1 = distanceToTop * (1.0f / 3.0f);",
+    "\t\t\t\tfloat yEst = density.x * dTop1;",
+    "\t\t\t\t[branch] if (g_McLit > 0.5f && distanceToTop > dTop1 + 1.0f)",
+    "\t\t\t\t\tyEst += GetCloudDensity(rayOriginWS + float3(0.0f, 0.0f, 0.5f * (dTop1 + distanceToTop)), cloudGenParam)",
+    "\t\t\t\t\t\t* (distanceToTop - dTop1);",
+    "\t\t\t\telse",
+    "\t\t\t\t\tyEst = density.x * distanceToTop;",
+    "\t\t\t\tconst float dBottomEst = (g_McLit > 0.5f) ? max(distanceToBottom - mcBaseM, 0.0f) : distanceToBottom;",
+    "\t\t\t\tmcEstYZ = extinctionCoefficient * float2(yEst, density.x * dBottomEst);"
+   ]
+  },
+  {
+   "at": 781,
+   "remove": 0,
+   "ctx": "a21e537b864c9de8",
+   "insert": [
+    "\t\t\topticalThicknessCombined.yz = lerp(mcEstYZ, mcVolYZ, mcVolW);"
    ]
   },
   {
@@ -754,10 +854,11 @@
     "// Row 12: engine local cloud map at the camera: cloudiness, edge, turbulence, base/height ratio",
     "// Row 13: local cloud map: world size x km, y km, uv offset x, y (offset = scroll)",
     "// Row 14: planet radius km, MC_CURVE, layer radius km, distance km where the cloud base meets the horizon",
+    "// Row 15: sun shadow volume size x km, y km, z km, camera offset from its centre km (x)",
     "float2 McDbgTable(uint2 px, float2 dim)",
     "{",
     "\t// big glyphs: the cloud image is low-res and gets upscaled + temporally blended (1-px strokes smear away)",
-    "\tconst int ROWS = 15;",
+    "\tconst int ROWS = 16;",
     "\tconst float unit = max(1.0f, floor(min(dim.y / (ROWS * 9.0f + 6.0f), dim.x * 0.95f / 182.0f)));",
     "\tconst int2 q = int2(floor(float2(px) / unit)) - int2(3, 3);",
     "\tif (q.x < -2 || q.y < -2 || q.x >= 4 * 44 || q.y >= ROWS * 9)",
@@ -783,6 +884,8 @@
     "\telse if (row == 12) R = VolCloudParamTex.SampleLevel(VolCloudTrilinearWrapSState,",
     "\t\tvc.cameraPos.xy * vc.controlTexMulAdd.xy + vc.controlTexMulAdd.zw, 0.0f);",
     "\telse if (row == 13) R = float4(0.001f / max(abs(vc.controlTexMulAdd.xy), 1e-9f), vc.controlTexMulAdd.zw);",
+    "\telse if (row == 15) R = float4(0.001f / max(abs(vc.cloudTilingParams.xyz), 1e-9f),",
+    "\t\t(vc.cameraPos.x - vc.cloudShadowAnimParams.x) * 0.001f);",
     "\telse",
     "\t{",
     "\t\tconst float rl = vc.cloudTilingParams.w / max(MC_CURVE, 0.01f);",
@@ -1019,6 +1122,15 @@
    ]
   },
   {
+   "at": 1357,
+   "remove": 0,
+   "ctx": "161f2d337c50bd57",
+   "insert": [
+    "\t\t\tif (MC_DEBUG_VIEW > 5.5f && g_McInShFirst < 0.0f)",
+    "\t\t\t\tg_McInShFirst = g_McInShadow;   // MoodyClouds: dev view 6"
+   ]
+  },
+  {
    "at": 1458,
    "remove": 0,
    "ctx": "e425c129afa46646",
@@ -1083,7 +1195,15 @@
     "\t{",
     "\t\tconst float3 dbgLW = float3(0.2126f, 0.7152f, 0.0722f);",
     "\t\tconst float dbgBright = MC_DEBUG_BRIGHT * max(dot(vc.skylightRayleighInScatter.xyz, dbgLW), 1e-4f);",
-    "\t\tif (MC_DEBUG_VIEW > 4.5f)",
+    "\t\tif (MC_DEBUG_VIEW > 5.5f)",
+    "\t\t{",
+    "\t\t\t// light source of the frontmost cloud sample (alpha and the cloud's own brightness kept, so it also reads",
+    "\t\t\t// at night): green = sun shadow volume, red = estimate",
+    "\t\t\tconst float3 tint = lerp(float3(1.0f, 0.1f, 0.05f), float3(0.1f, 1.0f, 0.1f), saturate(g_McInShFirst));",
+    "\t\t\t[branch] if (g_McInShFirst >= 0.0f)",
+    "\t\t\t\tinscatter.xyz = tint * (2.0f * dot(inscatter.xyz, dbgLW));",
+    "\t\t}",
+    "\t\telse if (MC_DEBUG_VIEW > 4.5f)",
     "\t\t{",
     "\t\t\t// shoulder units as bands over the cloud (alpha kept): where the bright plateaus sit",
     "\t\t\tconst float x = mcShoulderX;",

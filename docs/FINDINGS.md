@@ -585,3 +585,22 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   Cost not measured: the suite cost run (MoodyClouds 1.1.0 vs vanilla, plus MoodyRain 1.2.0 vs vanilla rain) was
   cut for time and goes to the night shift (MoodyBot `reports/cost_2026-12-07/`). The 1.1.0 docs keep the 1.0.0
   table with a note that grey skies cost somewhat more.
+
+## 25. A square in the night sky: the sun shadow volume footprint (2026-12-07, user in game, release 1.1.0 values)
+- User report (night, rain, night vision potion, three screenshots): lumpy relief undersides only in a bounded field
+  overhead, "clearly a square"; outside it the underside is smooth or brightly moonlit.
+- Cause (confirmed by eye with debug view 6, see below): `GetOpticalThicknessCombined` switches hard at the footprint of the sun
+  shadow volume (`shadowTC.xy` in [0, 1]). Inside, the light from above and below comes from the volume, which is
+  built from our shape and so knows the relief; outside it is `density x distance` to the flat layer planes (no
+  relief), and the light march drops from 6 to 3 steps. The relief makes the old vanilla seam visible.
+- Debug table row 15 (new; debug view 6 tints the frontmost lit sample green = inside the volume, red = outside) at night,
+  cloud base 3.0 km, thickness 1.2 km: the shadow volume is **16 x 16 km, 1.2 km high** (= layer thickness),
+  centred on the camera (offset 0.07 km). From the ground (161 m) its edge sits about 20 degrees above the horizon.
+- Confirmed (user, debug view 6, overcast night): the green / red border runs exactly along the edge
+  of the square; seen from the ground the volume corner shows as a V across the sky.
+- Change (`work/Clouds.cfx`, `MC_SHADOW_RIM` 0.25 = 4 km of the 16 km): the sky / ground optical thickness fades
+  from the volume to the estimate over the rim (smoothstep, low detail samples use the volume alone only in its
+  core). The estimate outside now works like the volume path: local density over the first third of the column
+  above, one density sample for the rest (vanilla: local density x full height); the distance down runs to the cloud
+  base (relief + deck lift, `g_McBaseM`), not to the flat layer bottom. Cost: one extra density lookup per lit view
+  sample outside the volume core (beyond ~4 km). User look check (dev pak, 2026-12-07): "Sieht gut aus", adopted.
