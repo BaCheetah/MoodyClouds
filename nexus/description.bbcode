@@ -37,8 +37,7 @@ MoodyClouds reworks the game's volumetric cloud shader. The weather system, wind
 [/list][/color][/size]
 
 [size=4][b]Performance[/b][/size]
-[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds in the measured scenes: up to about [b]+0.5 ms on a cloudy day[/b] and about [b]+0.1 ms in storms[/b] (RTX 5070 Ti, 2560x1440, DLSS, Volumetric Effects on Experimental, without frame generation). Skies with many broken clouds and open gaps cost more: up to about +3 ms in an earlier test. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
-These numbers were measured with 1.0.0. 1.1 does more work on grey skies (storm-style cells, clean edges, structured undersides), so expect it to cost somewhat more there; new numbers will follow.[/color][/size]
+[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds, measured with 1.1.1 (1.1.2 adds no costly part): about [b]+3 ms on a cloudy day[/b] looking at the tree line and sky, +2 ms looking up, and up to about [b]+4.4 ms looking up into a storm[/b] (RTX 5070 Ti, 2560x1440, DLSS upscaling, Volumetric Effects on Experimental). That is about three times the extra cost of 1.0.0: the structured undersides, storm-style cells and clean edges are what it buys. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.[/color][/size]
 
 [size=4][b]Installation[/b][/size]
 [size=3][color=#D4D4D8][b]Manual install only.[/b]
@@ -66,12 +65,10 @@ Downloaded more than one Moody mod? Write "the Moody mods" and "the zips" instea
 [*]MoodyClouds overrides engine files, so it is [b]not[/b] a Mods-folder mod - Vortex and the in-game mod list cannot load it.
 [*][b]Not compatible[/b] with Bohemian Skies - Volumetric Clouds or any other mod that replaces [i]Clouds.cfx[/i] or [i]EngineAssets/Textures/noise3d.dds[/i].
 [*]Works alongside regular Mods-folder mods.
-[*][b]Frame generation:[/b] works with [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942]KCD2 - Native DLSS Frame Generation[/url] by chronicallybored, recommended for FPS headroom with the heavier clouds, especially with Volumetric Effects on Experimental. The cost above is per rendered frame, without generated frames.
 [*][b]Recommended:[/b] [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108]MoodyWeather[/url] (sister mod, Mods-folder mod) for weather changes, and [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064]MoodyRain[/url] (sister mod, rain shader) for the rain below the clouds.
 [/list][/color][/size]
 
 [size=4][b]Source & Credits[/b][/size]
 [size=3][color=#D4D4D8]Shader patch and build pipeline: [url=https://github.com/BaCheetah/MoodyClouds]github.com/BaCheetah/MoodyClouds[/url]
 Sister mods: [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108]MoodyWeather[/url], [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064]MoodyRain[/url]
-Developed and tested with [url=https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942]KCD2 - Native DLSS Frame Generation[/url] by chronicallybored - thanks for the FPS headroom.
 Built with the official KCD2 Mod Tools. Kingdom Come: Deliverance II and its shaders are by Warhorse Studios.[/color][/size]

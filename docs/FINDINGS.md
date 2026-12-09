@@ -685,3 +685,93 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   storm at yaw 0 and −90 structured, no seam, the same as `MC_SHOULDER` 0; dawn deck there. The sunlit cumulus check
   failed twice on the weather (rain carried over, §33 of MoodyBot), so fair skies are checked in the showcase
   re-render (code path unchanged below cloudiness 0.55).
+
+## 29. A fan of rows in the night sky: cirrocumulus rows in every field (2026-12-09, user in game, build `83b852cd` = §28 round 4; noise statistics from `dist/noise/noise3d.dds`, VERSION 2)
+- User (two shots, night, looking up): the high cloudlets fill the whole sky with even small puffs; seen towards the
+  horizon they line up in rows that run together at one point on the horizon, like a fan ("ich sehe Muster").
+- Cause (code reading, not measured in game): our cirrocumulus (`McHighLayer`, alto branch), not the volumetric
+  layer (it has no direction-dependent term). Every field had rows, not only the egg fields: `MC_ALTO_ROW_DEPTH` 0.3
+  cut the gaps 30 % deep everywhere, every 2 km (40 km tile / `MC_ALTO_ROWS` 20), always along one world direction
+  (`MC_ALTO_ROW_ANGLE` 1.9), and `MC_ALTO_STRETCH` 1.4 drew the cells out along them. The layer is a plane at 9 km,
+  so parallel world lines meet at a vanishing point on the horizon: the fan. Across them, the same field reads as
+  even dots. One field is tens of kilometres wide, so under it the pattern fills the sky.
+- Field and egg shares (z slices and frequencies of the shader on the noise volume, smoothstep as in the shader;
+  scratchpad scripts, not kept):
+  - field area (mask > 0) by `MC_ALTO_COVER`: 0.22 → 5.3 %, 0.20 → 4.3 %, 0.18 → 3.7 %, 0.16 → 3.1 %,
+    0.14 → 2.7 %, 0.12 → 2.2 % of the layer (field noise G channel at `uv × MC_ALTO_FIELD`, z 0.41).
+  - egg on the field noise's B channel (§21): B follows G (both Worley fBm), so the "rare" egg covered 28.5 % of the
+    field area at 0.82 / 0.9 (15.9 % fully); 0.9 / 0.96 still 15.9 %.
+  - egg on the patch noise's B channel (`uv × 0.25`, z 0.13, independent of the fields): 0.70 → 11.0 %,
+    0.75 → 7.1 %, 0.80 → 3.9 % of the field area (ramp width 0.08).
+- Change (user: rows away, fewer cirrocumulus): `MC_ALTO_ROW_DEPTH` 0, `MC_ALTO_STRETCH` 1 (normal fields: round,
+  frayed cells, no direction), `MC_ALTO_COVER` 0.16 (field area 5.3 → 3.1 %), egg from `patch.b` with
+  `MC_ALTO_EGG0/1` 0.72 / 0.8 (~9 % of the field area). Egg spots take one of three row directions 60° apart
+  (`MC_ALTO_EGG_TURN` 1.0472) picked by `patch.g`; neighbouring directions cross-fade, each evaluated in full (a
+  smoothly varying angle would swirl the rows, the rotation runs about the world origin). The cell code moved into
+  `McAltoCells`; up to three evaluations (3 noise samples each) only in egg ramps and direction seams, one elsewhere.
+- Dev pak installed (`build_dev.py --reset`; the plain run took the old loose tuning file from 2026-12-07 with the
+  old alto values, so a dev install after a shader change needs `--reset`). Not yet checked in game; cost not
+  measured (measured before a release).
+- First in-game check (2026-12-09 night 9, MoodyBot `cloud_hdr_ab.py --set alto_night`, kutna `k_fields_sky`,
+  `cloudy_no_rain` / `semicloudy_clear` 22 h at 12 and 45 degrees up, `semicloudy_clear` 15 h, OBS source shots +
+  PQ frames; builds `83b852cd` (old), `e56d7c71` (new), cover-0.5 test builds with old row values / new values):
+  not conclusive. Old and new differ by <= 0.3 PQ codes (10 bit) in all 12 views, the dense builds as well; at
+  22 h even dense vs normal cover differ by <= 0.6 codes (the night sky sits at PQ ~50-84): no field shows in these
+  views. By day dense vs normal differ (13.8 codes at 15 h). The night soak windows (MoodyBot night 9 block P)
+  look for the rows in the director's own skies.
+
+## 30. Rain curtains in the distance (W): first in-game rounds (2026-12-09 night 9, MoodyBot `cloud_hdr_ab.py --set curtain`: `k_meadow_sky` / `k_fields_sky` / `t_castle_glade`, `cloudy_frequent_showers` (+ `_B`) 14-15 h, `foggy_storm` 16-17 h, a fair control, OBS source shots; research MoodyBot `notes/night9/w_research.md`, Fable reviews `notes/night9/fable/V1_w_design.md`, `V3_w_pass1_blind.md`; code in `work/Clouds.cfx` only, not in the patch)
+- Research (offline): the cloud shader has no rain value per place (the engine decides rain only at the player from
+  the local cloud value); proxy = raw cloud mask `horizontal + 1 - localCloudiness` above 0.55 (the densest tenth,
+  ~0.85 km median cells). Today's virga gate `mcStorm` is 0 on both shower profiles (thickness 2000 m) and 0.33 on
+  `foggy_storm_B`. Shower gate (turbulence >= 0.75, thickness >= ~1.7 km, cloudiness >= 0.6, cloud sky light < 2): 1
+  on the four rain profiles and `foggy_storm_no_rain`, 0 on dry ones except `cloudy_no_rain_C` at dawn / dusk /
+  night. The view march ends at the depth buffer, so terrain cuts the shafts; the maps are 4096 m, so a floor is
+  needed past the edge. Storm bases (300-500 m) meet the horizon at ~10.7 km (`MC_CURVE` 40): storm curtains are a
+  band a few degrees high, showers (3 km base) are the case for W.
+- Code (`MC_RAIN_CURTAIN` 0 = off, numerically today's shader): the virga lead slab reaches `MC_RAIN_FLOOR` under
+  raining cells; the curtain fills the band under the lowest lifted base (`lift * (1 - MC_DECK_LIFT_VAR)`) down to
+  the floor; `McMarchDepth`: the lead takes `MC_RAIN_STEPS` (24) linear steps of its own in front of the layer's 96
+  quadratic steps (a shared budget would leave a shower layer 12-33 steps); no edge refinement on curtain steps;
+  leads < 500 m skipped.
+- Pass 1 (fade-in 2.5-4.5 km, density 0.25 / 0.35 / 0.6): curtains appear on showers, none in the storm or fair
+  views, no comb in the §11 views. But too near and too solid: frame-high dark columns from 2.5-5 km ("tornado"),
+  streak fans converging upwards, hard slab edges, and sunlit samples far below the base read white (the light march
+  from there finds no cloud above); the densest build showed saturated blue-black blobs at the curtain foot.
+- Pass 2: curtain samples lit from the cloud base above them (`mcLightPos.z = max(z, cloudAltitude + 1)`): white
+  pillars and blue blobs gone. With a fade-in of 5-10 km (density 0.2) one faint grey shaft remains in 15 views; with
+  6-12 km (0.12) none. In these small maps most shower cells in view stand within 5 km.
+- Open: a smooth veil (solid share 0.85) at 5-9 km fade-in, density 0.15-0.25 (paks built, MoodyBot
+  `notes/night9/paks/c9_w3a.pak` / `c9_w3b.pak`); cost not measured (no candidate passed the look).
+
+## 31. Weather blends darkened into a grey sheet and snapped back: the HDR shoulder (2026-12-09 night 9, MoodyBot `experiments/blend_snap.py`, soak window inversion_day; kutna `k_meadow_sky` 10 h, `mw_set semicloudy_clear_B 0` then `summer_overcast_B` with a blend, OBS clip, mean of the upper half 0-255; Fable diagnosis MoodyBot `notes/night9/fable/V2_blend_snap.md`)
+- Found in the director soak test: during the director's 2 h blend `semicloudy_clear_B -> summer_overcast_B` the sky
+  darkened steadily into a flat grey sheet and at the blend end jumped back in one frame.
+- Reproduced: build `e56d7c71`, blend 2 h at ratio 120: 147 -> 55, then +86.5 in one frame exactly at the blend end;
+  blend 0.5 h at ratio 15 (play speed): 145 -> 66, +78.1 at the end. Vanilla clouds (pak off): 143 -> 138, largest
+  step +0.6. So every director change towards such a profile showed it in play.
+- Not the density, not a cbuffer jump: dev view 1 shows every input moving smoothly through the blend end
+  (cloudiness 0.480 -> 0.481, thickness 1.229 -> 1.200 km, softness 0.993 -> 1.000, ...). Dev view 4 seemed to put
+  the fault in the density (its vanilla half stayed smooth), but that half also runs the vanilla light (`g_McLit` 0)
+  and so never had the shoulder. `MC_MAP_LOCAL` 1 only shrank it (146 -> 115, +24.9) and brought back the map walls
+  (§9).
+- Cause: the shoulder (§28) measures the cloud light in units of `g_McSunRef` = sun light x the profile's sun single
+  scattering. `summer_overcast_B` (and other overcast profiles) set that scattering to 0. During the blend the unit
+  shrank towards 0, every cloud went far above the knee and its light was cut like a square root (the grey sheet);
+  at exactly 0 the guard `g_McSunRef > 0` switched the shoulder off (the one-frame jump). The grey fade of §28 did not
+  cover it (cloudiness 0.48 < `MC_SHOULDER_GREY0` 0.55).
+- Proof: `MC_SHOULDER` 0: 148 -> 133, largest step +0.4.
+- Fix (`work/`): the unit is floored at `MC_SHOULDER_SUN1` 4 and the shoulder weight fades with
+  smoothstep(`MC_SHOULDER_SUN0` 1, SUN1, sun single scattering). Identical for scattering >= 4 (fair profiles read 8)
+  and at 0; in between the shoulder is weaker than before, never stronger. Blend 2 h ratio 120: 147 -> 133, largest
+  step +0.4; 0.5 h ratio 15: 145 -> 132, +0.2. Fable diff review: no bug (`V2_shoulder_fix_review.md`).
+- Steady states with the fix (sets that repeat within 0.3 PQ codes between launches): night views unchanged
+  (0.3-1.1 codes), fair `semicloudy_clear` 15 h 14-19 codes different (46-56 % of the pixels by > 8), the
+  `foggy_storm_no_rain` underside 23-43 codes: these profiles have a sun single scattering between 0 and 4, where the
+  fix weakens the shoulder. Not adopted (approved fair / storm looks would change); in `work/` only (MoodyBot
+  `notes/night9/paks/c9_shfix.pak`). Next: read the profiles' sun single scattering (dev view 1 row 2, field 2) and
+  set SUN0 / SUN1 below the lowest steady value of the fair and storm profiles, so only the blend towards 0 changes.
+- Decision 2026-12-09 (user, in-game tour after night 9): adopted. Blend "looks good, gaps stay, structure
+  visible", fair cumulus 15 h "richtig gut", storm from below "nur geil". In the patch (`## Unreleased`, "Smooth Weather
+  Changes"); the curtain code (§30) stays out of the patch (kept in the git-ignored `notes/night9/Clouds_work_with_W_and_shoulder.cfx`).
+  User wishes for later: a smoother dark-to-grey gradient on undersides; not every near cloud with a grey floor.

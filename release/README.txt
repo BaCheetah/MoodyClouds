@@ -28,13 +28,11 @@ AFTER A GAME UPDATE
   If a game patch changes the cloud shader, wait for a MoodyClouds update (uninstalling always restores vanilla).
 
 PERFORMANCE
-  MoodyClouds costs a little more GPU time than vanilla clouds: up to about +0.5 ms per frame on a cloudy
-  day and about +0.1 ms in storms in the measured scenes; skies with many broken clouds and open gaps
-  cost more (up to about +3 ms in an earlier test). Per rendered frame, without frame generation;
-  RTX 5070 Ti, 2560x1440, Volumetric Effects on Experimental. Lower Volumetric Effects settings
-  render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.
-  These numbers were measured with 1.0.0. 1.1 does more work on grey skies (cells, clean edges,
-  structured undersides), so expect it to cost somewhat more there; new numbers will follow.
+  MoodyClouds costs more GPU time than vanilla clouds: about +3 ms per frame on a cloudy day
+  looking at the tree line and sky, +2 ms looking up, and up to about +4.4 ms looking up into a
+  storm (measured with 1.1.1, per rendered frame; RTX 5070 Ti, 2560x1440, Volumetric Effects on
+  Experimental). Lower Volumetric Effects settings render the clouds at a lower resolution:
+  cheaper, with less fine detail on near clouds.
 
 NOTES
   - Not a Mods\ folder mod: it overrides engine files, so Vortex / the in-game mod list cannot load it.
@@ -42,6 +40,3 @@ NOTES
   - The line must come after engine\shadersbin.pak, otherwise the vanilla shader wins.
   - Do not combine with other mods that replace Clouds.cfx or EngineAssets\Textures\noise3d.dds
     (e.g. Bohemian Skies).
-  - Developed and tested with "KCD2 - Native DLSS Frame Generation" by chronicallybored
-    (recommended for FPS headroom):
-    https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942

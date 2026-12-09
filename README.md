@@ -75,24 +75,20 @@
 
 ## Performance & Tested Setup
 
-> These numbers were measured with MoodyClouds 1.0.0. 1.1 does more work on grey skies (storm-style cells, clean edges, structured undersides), so expect it to cost somewhat more there; new numbers will follow.
-
-Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera for both, paired medians of two runs each:
+Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera and the same game state for every build, measured with 1.1.1 (1.1.2 adds no costly part):
 
 | Weather, view | Vanilla | MoodyClouds | Extra |
 |---|---|---|---|
-| Cloudy, tree line and sky | +0.5 ms | +1.0 ms | **+0.5 ms** |
-| Cloudy, looking up | +0.8 ms | +1.0 ms | **+0.1 ms** |
-| Storm, tree line and sky | +0.6 ms | +0.7 ms | **+0.1 ms** |
-| Storm, looking up | +0.7 ms | +0.7 ms | **±0 ms** |
+| Cloudy, tree line and sky | +1.1 ms | +4.1 ms | **+3.1 ms** |
+| Cloudy, looking up | +1.2 ms | +3.2 ms | **+2.0 ms** |
 
-So in these scenes MoodyClouds costs at most about half a millisecond more than the vanilla clouds. The cost depends on the sky: broken clouds with a lot of open sky between them cost more than a closed deck (dense decks end the work early), and an earlier test build reached about +3 ms on a fair day with a lot of sky. The numbers are per **rendered** frame, without frame generation: with frame generation you see correspondingly more frames, and a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
+Storms cost the most: looking up into a storm deck, MoodyClouds costs about +4.4 ms over vanilla. That is about three times the extra cost of 1.0.0 (+1.0 / +0.6 ms in the two cloudy views): the structured undersides, storm-style cells and clean edges of 1.1 are what the extra time buys. The numbers are per **rendered** frame and move by up to about 1.5 ms between game launches; a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
 
 **Developed and tested on**
 | | |
 |---|---|
 | GPU | NVIDIA GeForce RTX 5070 Ti |
-| Resolution | 2560 × 1440, DLSS upscaling + DLSS Frame Generation (via [KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored) |
+| Resolution | 2560 × 1440, DLSS upscaling |
 | Game | KCD2 1.5.6, Volumetric Effects on Experimental |
 
 ---
@@ -103,7 +99,6 @@ So in these scenes MoodyClouds costs at most about half a millisecond more than 
 |---|---|---|
 | **[MoodyWeather](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108)** ([source](https://github.com/BaCheetah/MoodyWeather), sister mod) | Believable weather changes; MoodyClouds is tuned on the game's weather profiles that MoodyWeather plays | Regular `Mods\` folder mod, no conflict. |
 | **[MoodyRain](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064)** ([source](https://github.com/BaCheetah/MoodyRain), sister mod) | Procedural rain drops under the storm clouds | Changes the rain shader only, no conflict. |
-| **[KCD2 - Native DLSS Frame Generation](https://www.nexusmods.com/kingdomcomedeliverance2/mods/3942) by chronicallybored** (DLSS 4 frame generation) | FPS headroom for the heavier clouds, especially with Volumetric Effects on Experimental | No conflict. The numbers above are frame times without generated frames. |
 
 **Not compatible**: **Bohemian Skies – Volumetric Clouds** and any other mod that replaces `Clouds.cfx`. Only one of them can win.
 

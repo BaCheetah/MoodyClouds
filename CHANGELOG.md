@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
 - **Thin Cloud Layers Stay**: the structured undersides of 1.1.0 lifted the cloud base by up to 500 m everywhere, which erased thin layers (dawn and fog-day decks, high thin sheets) almost completely and left a clear sky with a few bright specks. The base now rises by at most half of the layer (`MC_RELIEF_MAX` 0.5); layers of 1 km and more look as before.
 - **Storm Skies With Structure**: the HDR highlight shoulder of 1.1.0 compressed storm and overcast skies too: it measures the cloud light against the sun, which those skies dim to almost nothing, so storm decks went flat and a jagged bright seam showed at the horizon. The shoulder now fades out on grey skies (cloudiness 0.55 to 0.8, `MC_SHOULDER_GREY0` / `GREY1`); sunlit fair-weather clouds keep it.
+- **Smooth Weather Changes**: when the weather turned towards an overcast sky, the sky darkened into a flat grey sheet while the change ran and then jumped back in a single frame when it finished. The HDR highlight shoulder measured the cloud light against the weather's sun scattering, which overcast skies set to zero; it now fades out with that value instead (`MC_SHOULDER_SUN0` / `SUN1`). Fair and storm skies keep slightly different highlights.
+- **No Fan of Rows in the High Clouds**: cirrocumulus fields no longer line up in faint rows that all run the same way across the world, which looked like a fan of lines meeting at the horizon. Normal fields are round, frayed puffs; readable mackerel rows show only in rare spots, each in one of three directions. Cirrocumulus fields are also rarer (about 3 % of the high layer instead of 5 %).
 
 ## 1.1.1
 - **No Square in the Sky**: the cloud light no longer switches hard at the edge of the game's 16 km sun shadow volume around the player, which showed as a square (or a V at its corner) across overcast skies, most clearly at night and on the structured undersides. The light from above and below now fades over a 4 km rim (`MC_SHADOW_RIM` 0.25), and outside the volume it is estimated from the cloud column above and the real cloud base instead of the flat layer.
