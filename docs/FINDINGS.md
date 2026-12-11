@@ -743,6 +743,11 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   6-12 km (0.12) none. In these small maps most shower cells in view stand within 5 km.
 - Open: a smooth veil (solid share 0.85) at 5-9 km fade-in, density 0.15-0.25 (paks built, MoodyBot
   `notes/night9/paks/c9_w3a.pak` / `c9_w3b.pak`); cost not measured (no candidate passed the look).
+- W pass 3 checked (2026-12-11 night 11 F5, MoodyBot `cloud_hdr_ab.py --set curtain_k`: the 4 kutna curtain views,
+  8 shots, same game day 54, release clouds swapped for the night-9 paks; sheet MoodyBot `notes/night11/w_pass3_sheet.png`):
+  the curtains still read as vertical lines in the sky in all three; c9_w3b draws them as hard, bright vertical bars
+  (the most artificial), c9_w3a in between, pass 2 (c9_w2a) single thin lines. No smooth veil: pass 3 does not pass
+  either. (These paks are night-9 code, before the §32 work.)
 
 ## 31. Weather blends darkened into a grey sheet and snapped back: the HDR shoulder (2026-12-09 night 9, MoodyBot `experiments/blend_snap.py`, soak window inversion_day; kutna `k_meadow_sky` 10 h, `mw_set semicloudy_clear_B 0` then `summer_overcast_B` with a blend, OBS clip, mean of the upper half 0-255; Fable diagnosis MoodyBot `notes/night9/fable/V2_blend_snap.md`)
 - Found in the director soak test: during the director's 2 h blend `semicloudy_clear_B -> summer_overcast_B` the sky
@@ -775,3 +780,85 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   visible", fair cumulus 15 h "richtig gut", storm from below "nur geil". In the patch (`## Unreleased`, "Smooth Weather
   Changes"); the curtain code (§30) stays out of the patch (kept in the git-ignored `notes/night9/Clouds_work_with_W_and_shoulder.cfx`).
   User wishes for later: a smoother dark-to-grey gradient on undersides; not every near cloud with a grey floor.
+
+## 32. Clean near clouds: no crumbs, no small white dots (2026-12-10 night 10 K, MoodyBot `cloud_hdr_ab.py --set near` = 23 near views 20-85 deg up, fair / broken deck / overcast, 10-23 h, kutna + trosky; `experiments/speck_scan.py` v3; blind sheets to Fable and Carbon; code `work/Clouds.cfx` only, edits in MoodyBot `notes/night10/kcode/`, not in the patch)
+- User (2026-12-10): near clouds still fray; "never readable (indistinct) small white cloud dots".
+- What the release does (Fable code review + shots): the detail erosion (750 m tile, 23-94 m cells; fine octave
+  6-25 m under 5 km) cuts the thin rim of a body into detached cells, and the clean-edge ramp (`d / MC_EDGE_W` =
+  x6.7) makes each of them solid white: crumb fields along every near edge. Separate from that, small round billow
+  puffs (a few hundred metres) stand alone where the envelope is mid-range; at 5-15 km they are 5-25 px dots.
+- New switches (all off = release, `work/Clouds.cfx`): near calm `MC_DETAIL_NEAR_EROSION` / `NEAR0` / `NEAR1`,
+  `MC_EDGE_FLOOR` (after the gates, before the ramp), fragment gate `MC_SPECK_GATE0/1` on the body before the
+  detail erosion, `MC_PUFF_GATE0/1` on the envelope, erosion taper `MC_DETAIL_TAPER` (erosion x
+  saturate(body / K)), exit refinement `MC_EDGE_REFINE_EXIT` / `MC_EXIT_FAR` (exact rescale of the last step),
+  coarse near detail `MC_DETAIL_COARSE` (blend to a 2x coarser octave below NEAR0..NEAR1, one lookup).
+- Results (clear specks summed over the 23 views; release 93): near calm 0.4 alone 60 (fray barely lower); exit
+  refinement alone 97 (no effect; with c5g vs c5gx 0.34 % of pixels > 8 levels); puff gate 0.15 / 0.20 = no change
+  (acts too rarely); combination c1 (near calm 0.4 + gate 0.08 / 0.22 + floor 0.06 + soft base 0.06 + exit) 64,
+  clean edges but round "inflated" bodies; taper 0.3 + gate + floor + puff (c4) 58, cauliflower kept; c5 (= c4 +
+  near calm 0.7 @ 4-9 km) 50; coarse 0.7 + taper 0.3 (c8) 49 but smooth balloon edges, with taper 0.2 (c9) 66 and
+  the most natural near lobes; strong gate 0.15 / 0.35 removes the lone puffs (c6 51, r2_c9g 52) but thins the sky.
+- Blind reviews: release last in every judgeable row (Fable, Carbon, me); between the candidates Fable and Carbon
+  independently ranked c5 the best balance (m2), r2_c9g the cleanest but emptiest.
+- Pick **c5gx** (`MC_DETAIL_TAPER` 0.3, `MC_SPECK_GATE0/1` 0.10 / 0.25, `MC_EDGE_FLOOR` 0.06, `MC_PUFF_GATE0/1`
+  0.15 / 0.20, `MC_DETAIL_NEAR_EROSION` 0.7 @ 4000 / 9000; no extra lookup): 54 specks, clean near edges, cloud amount
+  near the camera unchanged; far views (`k_far`): PQ structure 0.060 -> 0.065, share >= 470 nits 2.72 -> 2.12 % (the
+  Zdar cumulus thinner: gate and floor have no distance term). Strict alternative r2_c9g. Not checked: 1/3 cloud
+  resolution, cost, flicker in motion.
+- Correction (2026-12-11, night 11): the round-3 "pans" (`cloud_hdr_ab.py --pan`) were no slow pans. `showcase.cam_lua`
+  takes key times in seconds and the script gave the end key t = 1.0, so the ±12° swing ran in the first second
+  of the clip and the rest held the end view. "Clean in motion" is therefore not shown; flicker in motion stays
+  open (script fixed: end key at t = `--pan`).
+- Resolution (2026-12-11): the game the bot drives runs at `r_VolumetricClouds` 1 (`user.cfg` does not set 3, the
+  CloudRes patch only acts at 3), so all of K (and every night before) was judged at the 1/3 cloud image release
+  users get; "c5gx at 1/3 resolution" is what was measured. Full resolution (3) was not checked for c5gx.
+- Repeat 2026-12-11 (night 11, MoodyBot `cloud_hdr_ab.py --set near_k`, the 9 kutna near views, 18 shots, both builds
+  on the same game days 55-59, `r_VolumetricClouds` 1): `speck_scan` release -> c5gx mean score 23.3 -> 14.4, clear
+  specks 257 -> 180, fray 9.34 -> 7.65; c5gx lower in 13 of 18 shots. Night 10's result holds on fresh shots.
+- Storm views (night 11 F4, c5gx, `storm_k`): the storm took only at `k_storm_tower` (Sedlec / Ratbor stayed fair
+  cumulus, director trap). There: one soft bright round blob at the deck's lower edge, no hard white flecks; a thin
+  bright rim along the tree-line silhouette (1-2 px at 1280), matching the soft halo §(r_VolumetricClouds 1) noted
+  for the half-res cloud image.
+- **Tree-line halo = MoodyClouds at the 1/3 cloud image** (night 11 r6, `k_storm_tower` y0, `foggy_storm_no_rain` 17 h,
+  same game day; tree-line crops 2x nearest: MoodyBot `notes/night11/k/halo_cv1_cv3_vanilla.png`): c5gx at
+  `r_VolumetricClouds` 1 draws a distinct bright, warm 1-2 px rim along the tree-line silhouette; c5gx at 3 (full
+  res, CloudRes patch) nearly none; vanilla at 1 no thin rim (a broad soft bright band behind the trees, the trees
+  themselves blurred). So the rim comes from MoodyClouds' sharp upscale of the low-res cloud image at depth edges
+  (Phase 4 / §7: "no halos at full res"), and it is what release users (always 1/3) see in every storm and overcast
+  view with a tree line. Code reading: `CloudsBlendPS` (the upscale) is vanilla (bilateral weights `(min/max)^4` on the
+  half-res min / max depth; `McMinMaxDepth` is the identity there), so the rim must come from the colours MoodyClouds
+  computes for the low-res texels at the edge (the min-depth ray that ends at the trees, or brighter haze / light near
+  the horizon) mixed in by the bilateral blend. Next: dev view of `scaledColorBuffer` / `scaledMinColorBuffer` at the
+  tree line, vanilla vs MoodyClouds. Not started.
+- Lead (code reading 2026-12-11 11:15, not tested): the halo was seen "in every storm still" (night 10), and only in
+  storms (`mcStorm` > 0) MoodyClouds' virga stretch (`MC_VIRGA`, §11) marches below the cloud base and adds the lit
+  rain shafts. A half-res texel on the tree line gets that light up to the far plane on its max-depth ray (sky) and
+  only up to the trees on its min-depth ray, so the bilateral blend at the silhouette mixes two very different colours.
+  Test: an `MC_VIRGA` 0 dev build vs release at `k_storm_tower` 17 h, `r_VolumetricClouds` 1 (the `halo_k` set).
+
+## 33. The night pattern is the volumetric layer, not the cirrocumulus (2026-12-10 night 10 B, MoodyBot `cloud_hdr_ab.py --set b_night`, kutna `k_meadow_sky` / `k_fields_sky`, 40-45 deg up; builds `83b852cd` (old), release 1.1.2 `2bd1d4dd`, release values with `MC_ALTO` 0; OBS source shots)
+- The user's pattern shots (2026-12-08/09 night, §29) were taken with `83b852cd` (the user's logs: `MoodyClouds.pak`
+  9 882 557 B in all four night sessions); the director had `summer_overcast_C` (23:49), `summer_overcast` (04:53),
+  `cloudy_no_rain_C` (04:54) up, situation inversion.
+- Reproduced: `summer_overcast` at 3 h, 40 deg up: with `83b852cd` the whole sky is a field of small, even puffs in
+  rows converging on the horizon, as in the user's shots. The release shows the same kind of field with larger,
+  fewer, less regular puffs.
+- `MC_ALTO` 0 vs 1 (release values): identical in all 10 views (mean |diff| <= 0.25 of 255 in the upper part), so
+  the cirrocumulus (§29's suspect) is not in these pictures; the puffs are the volumetric layer (grey-sky deck at
+  night). The §29 row fix may still have been right for the rows the user saw towards the horizon; the even puffs
+  overhead are the volumetric deck. Old vs release differ strongly in 4 of 10 views.
+- Not done: vanilla A/B, FFT of the row spacing; the K pick (§32) on this view runs in the same night's last block.
+- Vanilla A/B (2026-12-11 night 11, MoodyBot `cloud_hdr_ab.py --set b_night --tag vanilla_night`, clouds pak off,
+  same views, same game days 55-57 as old / release; sheet MoodyBot `notes/night11/f6_old_rel_vanilla.png`): at night
+  vanilla shows **no puff field**: `summer_overcast` 3 h and `summer_overcast_C` 1 h are an almost even dark deck.
+  Radial power spectrum of the PQ frame (sky part, Hann window; energy, spectral centroid in cycles per frame height,
+  power share at 8-40 cycles = puff scale): overcast 3 h release 3.7e5 / 3.0 / 9 %, old 1.1e5 / 4.2 / 13 %, vanilla
+  1.4e4 / 1.2 / 0 %; overcast_C 1 h release 3.6e5 / 2.3 / 3 %, vanilla 5.9e3 / 1.7 / 1 %; dawn `cloudy_no_rain_C`
+  4.5 h release 8.8e5 / 2.7 / 7 %, vanilla 8.2e5 / 1.5 / 1 % (same energy, larger and softer cells). So the night
+  pattern is MoodyClouds' own structure on a deck that vanilla draws flat; at dawn both have cells, MoodyClouds' are
+  about half the size and sharper.
+- c5gx (§32 pick) on the same night views (2026-12-11, `c5gx_night2`, days 55-57; sheet MoodyBot
+  `notes/night11/f1_old_rel_c5gx_vanilla.png`): practically the release's night deck. Spectra release -> c5gx:
+  overcast 3 h y045 3.7e5 / 3.0 / 9 % -> 5.6e5 / 2.9 / 8 %, y225 5.0e5 / 2.9 / 8 % -> 6.6e5 / 2.8 / 7 %;
+  overcast_C 1 h 3.6e5 / 2.3 / 3 % -> 3.9e5 / 2.5 / 4 %; dawn 8.8e5 / 2.7 / 7 % -> 6.0e5 / 2.7 / 7 %. c5gx neither
+  removes nor adds to the night puff field (a bit more contrast at overcast 3 h); a calmer night deck needs its own fix.

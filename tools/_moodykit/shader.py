@@ -92,7 +92,8 @@ class ShaderMod:
         self.cfib = 'Shaders/Cache/D3D12/%stuning.cfib' % name.lower()
         self.begin, self.end = '// %s: tuning begin' % name, '// %s: tuning end' % name
         self.define = re.compile(r'^(#define\s+(%s_\w+)\s+)(\S+)(.*)$' % prefix)
-        self.dev_only = {prefix + '_DEBUG_VIEW'}   # never adopted into the release (would show the dev view)
+        # never adopted into the release: the dev view, the side-by-side split (night 11)
+        self.dev_only = {prefix + '_DEBUG_VIEW', prefix + '_SPLIT'}
 
     # ------------------------------------------------------------------------------------------- versions, paths
     @property
