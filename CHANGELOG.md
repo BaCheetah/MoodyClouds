@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+- **Solid Near Clouds**: the fine detail carved the thin rim of near clouds into detached crumbs, and the clean edges turned each crumb into a hard white dot. The detail now eases off where a cloud gets thin and near the camera, so near clouds keep solid edges with natural lobes and the same amount of cloud.
+- **Fewer White Specks**: tiny lone fragments and small puffs that stood apart from any cloud no longer show (about 30 to 40 % fewer specks in test views). Far fair-weather clouds are slightly thinner at their lower parts.
+
 ## 1.1.2
 - **Thin Cloud Layers Stay**: the structured undersides of 1.1.0 lifted the cloud base by up to 500 m everywhere, which erased thin layers (dawn and fog-day decks, high thin sheets) almost completely and left a clear sky with a few bright specks. The base now rises by at most half of the layer (`MC_RELIEF_MAX` 0.5); layers of 1 km and more look as before.
 - **Storm Skies With Structure**: the HDR highlight shoulder of 1.1.0 compressed storm and overcast skies too: it measures the cloud light against the sun, which those skies dim to almost nothing, so storm decks went flat and a jagged bright seam showed at the horizon. The shoulder now fades out on grey skies (cloudiness 0.55 to 0.8, `MC_SHOULDER_GREY0` / `GREY1`); sunlit fair-weather clouds keep it.

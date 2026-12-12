@@ -23,7 +23,7 @@
 ### 1. Cloud Bodies
 - **Billows and cauliflower heads**: each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
 - **Flat bases, rounded tops**: fair-weather clouds sit on a common base and narrow into heads.
-- **Clean edges**: clouds have clear, dense silhouettes instead of a milky, frayed rim; soft wisps stay only at the cloud base. The edge of every cloud is searched precisely, and near clouds get a finer detail layer.
+- **Clean edges**: clouds have clear, dense silhouettes instead of a milky, frayed rim; soft wisps stay only at the cloud base. The edge of every cloud is searched precisely, and near clouds get a finer detail layer that eases off where a cloud gets thin, so their edges stay solid instead of crumbling into small white specks.
 - **Storm towers with anvils**: on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
 - **Storm-style cells on grey skies**: cloudy, overcast and shower skies show bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a flat grey sheet.
 - **Structured undersides**: seen from below, the base hangs lower in rounded bulges with lighter seams between them, and low-hanging bulges are shaded darker, so an underside is never one smooth flat plate.
@@ -75,7 +75,7 @@
 
 ## Performance & Tested Setup
 
-Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera and the same game state for every build, measured with 1.1.1 (1.1.2 adds no costly part):
+Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera and the same game state for every build, measured with 1.1.1 (1.1.3 is not measured yet):
 
 | Weather, view | Vanilla | MoodyClouds | Extra |
 |---|---|---|---|

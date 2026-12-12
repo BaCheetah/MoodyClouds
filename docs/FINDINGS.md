@@ -835,6 +835,11 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   rain shafts. A half-res texel on the tree line gets that light up to the far plane on its max-depth ray (sky) and
   only up to the trees on its min-depth ray, so the bilateral blend at the silhouette mixes two very different colours.
   Test: an `MC_VIRGA` 0 dev build vs release at `k_storm_tower` 17 h, `r_VolumetricClouds` 1 (the `halo_k` set).
+- **Adopted into the patch as 1.1.3 (2026-12-12)**, values as above; the night-12 `MC_UPSCALE_*` switches and dev views come
+  along at 0. Check: every `clouds@*` variant in the user shader cache of the play install (c5gx dev pak `3c03f249`, 10
+  variants of 7 shaders) disassembles to the same DXIL as a variant of the release build (0 differing lines). The cached
+  files hold several variants each: compare all of them, not the first (the first ones are different permutations).
+  Cost of 1.1.3 not measured yet.
 
 ## 33. The night pattern is the volumetric layer, not the cirrocumulus (2026-12-10 night 10 B, MoodyBot `cloud_hdr_ab.py --set b_night`, kutna `k_meadow_sky` / `k_fields_sky`, 40-45 deg up; builds `83b852cd` (old), release 1.1.2 `2bd1d4dd`, release values with `MC_ALTO` 0; OBS source shots)
 - The user's pattern shots (2026-12-08/09 night, §29) were taken with `83b852cd` (the user's logs: `MoodyClouds.pak`

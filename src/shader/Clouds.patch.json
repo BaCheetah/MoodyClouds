@@ -12,8 +12,22 @@
     "// dev view: 0 = off (release), 1 = shader inputs as numbers (top left), 2 = red tint (pak check), 3 = noise volume R G B A slices (top left),",
     "// 4 = split screen: left half vanilla density, right half MoodyClouds (same frame, same light),",
     "// 5 = cloud light in shoulder units as bands, one per octave (dark blue < 1/16 .. green < 1 .. red < 8, white above),",
-    "// 6 = light source of the frontmost cloud sample: green = sun shadow volume, red = estimate, between = MC_SHADOW_RIM blend",
+    "// 6 = light source of the frontmost cloud sample: green = sun shadow volume, red = estimate, between = MC_SHADOW_RIM blend,",
+    "// 7 = upscale (night 12): red added where a pixel takes the min (scene-depth) colour of its texels",
     "#define MC_DEBUG_VIEW         0",
+    "// MoodyClouds (night 12): upscale of the low-res cloud image at depth edges. 0 = vanilla weights (min / max)^4 of the",
+    "// depths, which barely tell a far tree line (0.8-0.95 of the far plane) from the sky: the sky ray's colour (in storms",
+    "// with the virga light up to 30 km) leaked onto the crowns as a bright rim. > 0 = width of a Gaussian in the relative",
+    "// depth difference |d - D| / d (0.1: a texel 25 % deeper weighs 0.2 %); vanilla weights where no texel matches",
+    "#define MC_UPSCALE_EDGE       0.0",
+    "// MoodyClouds (night 12): sky pixels (depth at the far plane) take their colour only from low-res texels that are sky",
+    "// through and through (min depth at the far plane too); the max ray of a texel on the tree line drew a thin bright",
+    "// rim along every crown at the 1/3 cloud image, with or without virga (night 12 B1). 0 = vanilla, 1 = on,",
+    "// 2 = also look one texel ring further out when all 4 texels hold scene depth, 3 = only: sky pixels never take",
+    "// the min colour (the rim is the 50 / 50 min / max mix of open sky against max-only next to the crowns), 4 = 3 and",
+    "// pixels with scene depth never take the max colour of a sky texel (the rim is on the tree side, dev view 8),",
+    "// 5 = sky pixels max colour only, scene pixels min colour only (max only as a fallback)",
+    "#define MC_UPSCALE_SKY        0.0",
     "// MoodyClouds: brightness of the dev view numbers (x sky light; lower if they bloom)",
     "#define MC_DEBUG_BRIGHT       0.25",
     "// MoodyClouds: cloud shape: 1 = MoodyClouds shape (noise erosion, cloud types), 0 = vanilla density (A/B)",
@@ -73,6 +87,33 @@
     "#define MC_DETAIL_FINE        0.35",
     "#define MC_DETAIL_FINE_FAR0   1500.0",
     "#define MC_DETAIL_FINE_FAR1   5000.0",
+    "// MoodyClouds: near calm (night 10): detail erosion and the fine octave are scaled by MC_DETAIL_NEAR_EROSION at the",
+    "// camera and come back to full between these view distances in metres (1 = off: near clouds read by their noise)",
+    "#define MC_DETAIL_NEAR_EROSION 0.7",
+    "#define MC_DETAIL_NEAR0       4000.0",
+    "#define MC_DETAIL_NEAR1       9000.0",
+    "// MoodyClouds: edge floor (night 10): after the detail erosion, density below this share becomes empty air and the",
+    "// rest is stretched back to full (0 = off): faint, half-transparent bits no longer turn into small white dots",
+    "#define MC_EDGE_FLOOR         0.06",
+    "// MoodyClouds: fragment gate (night 10): the eroded cloud is kept only where the body before the detail erosion",
+    "// (envelope x billows) is thicker than GATE0, fully from GATE1 (GATE1 0 = off): erosion carves a body but leaves",
+    "// no islands where the body is thin",
+    "#define MC_SPECK_GATE0        0.10",
+    "#define MC_SPECK_GATE1        0.25",
+    "// MoodyClouds: puff gate (night 10): the same on the coverage envelope alone, against small lone billow puffs at",
+    "// the rim of a cloud field (PUFF1 0 = off)",
+    "#define MC_PUFF_GATE0         0.15",
+    "#define MC_PUFF_GATE1         0.20",
+    "// MoodyClouds: erosion taper (night 10): the detail erosion is scaled by body / K where the body before the erosion",
+    "// is thinner than K (0 = off): thin tails become a soft solid rim instead of an archipelago of islands",
+    "#define MC_DETAIL_TAPER       0.3",
+    "// MoodyClouds: coarse near detail (night 10): share of a 2x coarser detail octave near the camera (full below",
+    "// MC_DETAIL_NEAR0, gone at MC_DETAIL_NEAR1; costs one noise lookup there; 0 = off): bigger lobes instead of crumbs",
+    "#define MC_DETAIL_COARSE      0.0",
+    "// MoodyClouds: exit refinement (night 10): where the view march steps from cloud into air, the exit is found by",
+    "// bisection and the last cloud step is shortened to it (0 = off; up to MC_EXIT_FAR metres of view distance)",
+    "#define MC_EDGE_REFINE_EXIT   0",
+    "#define MC_EXIT_FAR           100000.0",
     "// MoodyClouds: density factor on fair-weather skies (below MC_DECK_LIFT_C0; grey skies use MC_DECK_DENSITY)",
     "#define MC_FAIR_DENSITY       1.3",
     "// MoodyClouds: deck cells: grey skies (not storm towers) take the storm look: the density peak moves up into the",
@@ -492,6 +533,7 @@
     "\tfloat d = saturate(McRemap(shape, 1.0f - mc, 1.0f, 0.0f, 1.0f)) * m;",
     "\t[branch] if (d <= 0.0f)",
     "\t\treturn 0.0f;",
+    "\tconst float dBody = d;   // MoodyClouds: body before the detail erosion (fragment gate)",
     "",
     "\t// MoodyClouds: fine detail, faded out with the view distance: wispy at the base, cauliflower towards the top",
     "\tconst float lod = 1.0f - saturate((g_McDist - MC_DETAIL_FAR0) / max(MC_DETAIL_FAR1 - MC_DETAIL_FAR0, 1.0f));",
@@ -500,8 +542,18 @@
     "\t\tconst float3 dp = pc * (1.0f / MC_DETAIL_TILE) + (s.gba - 0.5f) * (MC_CURL * (1.0f - hl));",
     "\t\tconst float4 dt = param.noiseTex.SampleLevel(param.linearWrapSampler, dp, 0.0f);",
     "\t\tfloat hf = dt.b;",
+    "\t\t// MoodyClouds: coarse near detail: 2x larger lobes close to the camera",
+    "\t\tconst float coarseW = (MC_DETAIL_COARSE > 0.0f && g_McDist > 0.0f) ? MC_DETAIL_COARSE * (1.0f - smoothstep(",
+    "\t\t\tMC_DETAIL_NEAR0, max(MC_DETAIL_NEAR1, MC_DETAIL_NEAR0 + 1.0f), g_McDist)) : 0.0f;",
+    "\t\t[branch] if (coarseW > 0.0f)",
+    "\t\t\thf = lerp(hf, param.noiseTex.SampleLevel(param.linearWrapSampler, dp * 0.5f + 0.61f, 0.0f).b, coarseW);",
     "\t\t// MoodyClouds: fine octave near the camera (3.7x the detail frequency)",
-    "\t\tconst float fineLod = MC_DETAIL_FINE * (1.0f - saturate((g_McDist - MC_DETAIL_FINE_FAR0) / max(MC_DETAIL_FINE_FAR1 - MC_DETAIL_FINE_FAR0, 1.0f)));",
+    "\t\t// MoodyClouds: near calm: less detail erosion and fine octave close to the camera",
+    "\t\tconst float nearCalm = (g_McDist > 0.0f) ? lerp(MC_DETAIL_NEAR_EROSION, 1.0f,",
+    "\t\t\tsmoothstep(MC_DETAIL_NEAR0, max(MC_DETAIL_NEAR1, MC_DETAIL_NEAR0 + 1.0f), g_McDist)) : 1.0f;",
+    "\t\t// MoodyClouds: erosion taper: less erosion where the body is thin",
+    "\t\tconst float taper = (MC_DETAIL_TAPER > 0.0f) ? saturate(dBody / max(MC_DETAIL_TAPER, 1e-3f)) : 1.0f;",
+    "\t\tconst float fineLod = nearCalm * MC_DETAIL_FINE * (1.0f - saturate((g_McDist - MC_DETAIL_FINE_FAR0) / max(MC_DETAIL_FINE_FAR1 - MC_DETAIL_FINE_FAR0, 1.0f)));",
     "\t\t[branch] if (fineLod > 0.0f)",
     "\t\t\thf = lerp(hf, param.noiseTex.SampleLevel(param.linearWrapSampler, dp * 3.7f + 0.37f, 0.0f).b, fineLod);",
     "\t\thf = lerp(hf, 1.0f - hf, saturate(hl * MC_WISP_HEIGHT));",
@@ -509,8 +561,18 @@
     "\t\tconst float fray = MC_DECK_FRAY * (lift / max(MC_DECK_LIFT, 1e-5f)) * (1.0f - saturate(hl * MC_WISP_HEIGHT));",
     "\t\t// MoodyClouds: clean edges fray less above the soft base band",
     "\t\tconst float cleanEro = MC_EDGE_CLEAN * smoothstep(0.5f * MC_EDGE_SOFT_BASE, MC_EDGE_SOFT_BASE, hl);",
-    "\t\td = saturate(McRemap(d, hf * (MC_DETAIL_EROSION * (1.0f - 0.5f * cleanEro) + fray) * lod, 1.0f, 0.0f, 1.0f));",
+    "\t\td = saturate(McRemap(d, hf * (MC_DETAIL_EROSION * (1.0f - 0.5f * cleanEro) + fray) * lod * nearCalm * taper, 1.0f, 0.0f, 1.0f));",
     "\t}",
+    "\t// MoodyClouds: fragment and puff gates: no islands where the body or the envelope is thin",
+    "\t[branch] if (MC_SPECK_GATE1 > 0.0f)",
+    "\t\td *= smoothstep(MC_SPECK_GATE0, max(MC_SPECK_GATE1, MC_SPECK_GATE0 + 1e-4f), dBody);",
+    "\t[branch] if (MC_PUFF_GATE1 > 0.0f)",
+    "\t\td *= smoothstep(MC_PUFF_GATE0, max(MC_PUFF_GATE1, MC_PUFF_GATE0 + 1e-4f), m);",
+    "\t// MoodyClouds: edge floor: faint bits become air, the rest is stretched back to full",
+    "\t[branch] if (MC_EDGE_FLOOR > 0.0f)",
+    "\t\td = saturate((d - min(MC_EDGE_FLOOR, 0.95f)) / (1.0f - min(MC_EDGE_FLOOR, 0.95f)));",
+    "\t[branch] if (d <= 0.0f)",
+    "\t\treturn 0.0f;",
     "\t// MoodyClouds: clean edges: the edge band ramps up to most of the density at once (clear silhouette), the base band",
     "\t// keeps its soft fringes",
     "\tconst float clean = MC_EDGE_CLEAN * smoothstep(0.5f * MC_EDGE_SOFT_BASE, MC_EDGE_SOFT_BASE, hl);",
@@ -1071,7 +1133,11 @@
    "insert": [
     "\t// MoodyClouds: edge refinement state: distance and density of the previous view sample",
     "\tfloat mcPrevD = -1.0f;",
-    "\tfloat mcPrevDens = 1.0f;"
+    "\tfloat mcPrevDens = 1.0f;",
+    "\t// MoodyClouds: exit refinement state: before the last cloud accumulation",
+    "\tfloat3 mcIn0 = 0.0f;",
+    "\tfloat mcT0 = 1.0f;",
+    "\tfloat mcOpt0 = 0.0f;"
    ]
   },
   {
@@ -1081,6 +1147,43 @@
    "insert": [
     "\t\tconst float dv = vcGetLinearDepth(index + jitter, maxStepNum, distanceStart, distanceEnd);",
     "\t\tconst float d = (dv < mcGapAt) ? dv : dv + mcGap;   // MoodyClouds: skip the virga gap"
+   ]
+  },
+  {
+   "at": 1315,
+   "remove": 1,
+   "ctx": "45ccfcce1b608c9e",
+   "insert": [
+    "\t\t// early exit if transmittance is enough low (MoodyClouds: not before the exit refinement of a last step that",
+    "\t\t// went opaque)",
+    "\t\tif(transmittance < 0.01f && !(MC_EDGE_REFINE_EXIT > 0.5f && mcPrevDens > 0.0f && mcPrevD >= 0.0f",
+    "\t\t\t&& mcT0 >= 0.01f && totalOptThickness > mcOpt0))"
+   ]
+  },
+  {
+   "at": 1317,
+   "remove": 1,
+   "ctx": "8db03a8751598056",
+   "insert": [
+    "\t\t\tif(distanceTargetMin >= d)",
+    "\t\t\t{",
+    "\t\t\t\tcloudColorMinDepth = float4(inscatter.xyz, transmittance);"
+   ]
+  },
+  {
+   "at": 1319,
+   "remove": 1,
+   "ctx": "e16580bc02fa14fb",
+   "insert": [
+    "\t\t\t\tdistanceAvgMinDepth = distanceAvg;"
+   ]
+  },
+  {
+   "at": 1321,
+   "remove": 5,
+   "ctx": "9b123cc72dae3f1f",
+   "insert": [
+    "\t\t\t}"
    ]
   },
   {
@@ -1096,7 +1199,45 @@
    "remove": 0,
    "ctx": "ef3c61b1f9bf95c4",
    "insert": [
-    "\t\tconst float mcShadeV = g_McShade;   // MoodyClouds: base relief shade of this sample"
+    "\t\tconst float mcShadeV = g_McShade;   // MoodyClouds: base relief shade of this sample",
+    "",
+    "\t\t// MoodyClouds: exit refinement: the previous sample was cloud, this one is air -> find the exit by bisection",
+    "\t\t// and shorten the previous step to it (exact rescale of its transmittance and inscattering integral)",
+    "\t\t[branch] if (MC_EDGE_REFINE_EXIT > 0.5f && density <= 0.0f && mcPrevDens > 0.0f && mcPrevD >= 0.0f",
+    "\t\t\t&& d < MC_EXIT_FAR && !(mcPrevD < mcGapAt && d >= mcGapAt) && totalOptThickness > mcOpt0)",
+    "\t\t{",
+    "\t\t\tfloat lo = mcPrevD;   // cloud",
+    "\t\t\tfloat hi = d;        // air",
+    "\t\t\t[loop] for (int k = 0; k < MC_EDGE_REFINE_STEPS; ++k)",
+    "\t\t\t{",
+    "\t\t\t\tconst float mid = 0.5f * (lo + hi);",
+    "\t\t\t\tfloat3 pm = camDir.xyz * mid + cameraPos.xyz;",
+    "#ifdef ENABLE_SPHERICAL_CLOUD_LAYER",
+    "\t\t\t\tpm = vcTranslateWorldPosToCloudPos(pm, centerSphere, sphereRadius, cloudAltitude);",
+    "#endif",
+    "\t\t\t\tg_McDist = mid;",
+    "\t\t\t\tif (GetCloudDensity(pm, cloudGenParam) > 0.0f) lo = mid; else hi = mid;",
+    "\t\t\t}",
+    "\t\t\tg_McDist = d;",
+    "\t\t\tconst float r = saturate((0.5f * (lo + hi) - mcPrevD) / max(d - mcPrevD, 1e-3f));",
+    "\t\t\tconst float tau = totalOptThickness - mcOpt0;",
+    "\t\t\tconst float w = (tau > 1e-3f) ? (1.0f - exp(-tau * r)) / (1.0f - exp(-tau)) : r;",
+    "\t\t\tinscatter = mcIn0 + (inscatter - mcIn0) * w;",
+    "\t\t\ttransmittance = mcT0 * exp(-tau * r);",
+    "\t\t\ttotalOptThickness = mcOpt0 + tau * r;",
+    "\t\t}",
+    "",
+    "\t\tif(distanceTargetMin >= d)",
+    "\t\t{",
+    "\t\t\tcloudColorMinDepth = float4(inscatter.xyz, transmittance);",
+    "#if ENABLE_AVERAGED_DISTANCE_FOG",
+    "\t\t\tdistanceAvgMinDepth = distanceAvg;",
+    "#endif",
+    "\t\t}",
+    "\t\tif(transmittance < 0.01f)",
+    "\t\t{",
+    "\t\t\tbreak;   // MoodyClouds: still opaque after the exit refinement",
+    "\t\t}"
    ]
   },
   {
@@ -1178,6 +1319,16 @@
    "ctx": "d63153c8bc944dcd",
    "insert": [
     "\t\t\tg_McShadeUse = mcShadeV;"
+   ]
+  },
+  {
+   "at": 1352,
+   "remove": 0,
+   "ctx": "179f97942c995095",
+   "insert": [
+    "\t\t\tmcIn0 = inscatter;   // MoodyClouds: exit refinement state",
+    "\t\t\tmcT0 = transmittance;",
+    "\t\t\tmcOpt0 = totalOptThickness;"
    ]
   },
   {
@@ -1369,11 +1520,122 @@
    ]
   },
   {
+   "at": 2627,
+   "remove": 0,
+   "ctx": "67ccef3ac5cfde92",
+   "insert": [
+    "\t// MoodyClouds (night 12, MC_UPSCALE_EDGE): the same sums with depth-matched weights",
+    "\tfloat mcPureSum = 0.0f;",
+    "\tfloat mcMinW = 0.0f;   // MoodyClouds (dev view 7): weight of the min colours   // MoodyClouds (MC_UPSCALE_SKY 2): bilinear weight of pure-sky texels",
+    "\tfloat4 accColorE = 0.0f;",
+    "\tfloat sumWeightE = 0.0f;",
+    "\tfloat cloudDepthE = 0.0f;",
+    "\tfloat fogWeightSumE = 0.0f;"
+   ]
+  },
+  {
    "at": 2633,
    "remove": 0,
    "ctx": "1383d0ba8acb3367",
    "insert": [
     "\t\tscaledDepth = McMinMaxDepth(scaledDepth); // MoodyClouds: full-res depth has no min channel"
+   ]
+  },
+  {
+   "at": 2646,
+   "remove": 2,
+   "ctx": "cea893e04928438d",
+   "insert": [
+    "\t\t// MoodyClouds (MC_UPSCALE_SKY 3, night 12): a sky pixel takes the max colour only. Vanilla mixes min and max",
+    "\t\t// colour 50 / 50 in open sky (both depths at the far plane), but only the max colour next to a crown (the min",
+    "\t\t// depth is the tree there), and in storms the two colours of a sky texel differ (separate fog of the min ray):",
+    "\t\t// a one-texel rim along every crown at the 1/3 cloud image (dev view 7, night 12 B5)",
+    "\t\tconst float minWeight = (MC_UPSCALE_SKY > 2.5f && depth > 0.999f) ? 0.0f : weightMaxMin.y;",
+    "\t\t// MoodyClouds (MC_UPSCALE_SKY): a sky pixel ignores the max colour of texels that hold scene depth too",
+    "\t\tconst float mcSkyPure = (MC_UPSCALE_SKY > 0.5f && MC_UPSCALE_SKY < 2.5f && depth > 0.999f) ? saturate(pow(minDepth / max(maxDepth, 1e-6f), 64.0f)) : 1.0f;",
+    "\t\t// MoodyClouds (MC_UPSCALE_SKY 4, night 12 dev view 8): the rim is on the TREE side. A far crown pixel (depth near",
+    "\t\t// the far plane) still weighs the max colour of its edge texels ((d / D)^4 ~ 0.3-0.8), and that max colour is",
+    "\t\t// a sky ray (clouds and virga up to 30 km): bright outline on every far crown. A pixel with scene depth never",
+    "\t\t// takes the max colour of a texel whose max depth is the sky",
+    "\t\t// (MC_UPSCALE_SKY 5: scene pixels take the min colour only, sky pixels the max colour only: inside a tree texel",
+    "\t\t// vanilla mixes min and max 50 / 50, at the crown only min is left, and the two rays get different fog)",
+    "\t\tconst float mcNoSkyRay = (MC_UPSCALE_SKY > 4.5f && depth <= 0.999f) ? 1e-4f",
+    "\t\t                       : ((MC_UPSCALE_SKY > 3.5f && depth <= 0.999f && maxDepth > 0.999f) ? 0.0f : 1.0f);",
+    "\t\tconst float maxWeight = weightMaxMin.x * lerp(1e-3f, 1.0f, mcSkyPure) * mcNoSkyRay;",
+    "\t\tmcPureSum += bilinearWeight[i] * mcSkyPure;",
+    "\t\tmcMinW += minWeight;"
+   ]
+  },
+  {
+   "at": 2656,
+   "remove": 0,
+   "ctx": "6473b1760bd9e28c",
+   "insert": [
+    "",
+    "\t\tif (MC_UPSCALE_EDGE > 0.0f)",
+    "\t\t{",
+    "\t\t\tconst float2 relD = abs(depth.xx - float2(maxDepth, minDepth)) / max(depth, 1e-6f) / MC_UPSCALE_EDGE;",
+    "\t\t\tconst float2 wE = bilinearWeight[i].xx * exp(-relD * relD);",
+    "\t\t\taccColorE += wE.y * minColor + wE.x * maxColor;",
+    "\t\t\tconst float weightE = wE.x + wE.y;",
+    "\t\t\tsumWeightE += weightE;",
+    "\t\t\tconst float fogWeightE = (scaledCloudDepth > 0.0f) ? weightE : 0.0f;",
+    "\t\t\tcloudDepthE += fogWeightE * saturate(scaledCloudDepth);",
+    "\t\t\tfogWeightSumE += fogWeightE;",
+    "\t\t}",
+    "\t}",
+    "",
+    "\t// MoodyClouds (MC_UPSCALE_SKY 2): a sky pixel whose 4 texels all hold scene depth (within ~1 texel of a crown)",
+    "\t// takes the max colour of the pure-sky texels one ring further out instead (the rim is one texel wide)",
+    "\t[branch] if (MC_UPSCALE_SKY > 1.5f && MC_UPSCALE_SKY < 2.5f && depth > 0.999f && mcPureSum < 0.25f)",
+    "\t{",
+    "\t\tfloat4 ringC = 0.0f;",
+    "\t\tfloat ringW = 0.0f;",
+    "\t\t[unroll] for (int ry = -2; ry <= 2; ++ry)",
+    "\t\t[unroll] for (int rx = -2; rx <= 2; ++rx)",
+    "\t\t{",
+    "\t\t\tif (abs(rx) < 2 && abs(ry) < 2) continue;",
+    "\t\t\tconst float2 tcR = uv.xy + texel * float2(rx, ry);",
+    "\t\t\tconst float2 dR = McMinMaxDepth(scaledDepthBuffer.SampleLevel(SampStatePoint, tcR, 0.0f).xy);",
+    "\t\t\tconst float pureR = saturate(pow(dR.y / max(dR.x, 1e-6f), 64.0f)) * step(0.999f, dR.x);",
+    "\t\t\tconst float wR = pureR / (1.0f + rx * rx + ry * ry);",
+    "\t\t\tringC += wR * scaledColorBuffer.SampleLevel(SampStatePoint, tcR, 0.0f);",
+    "\t\t\tringW += wR;",
+    "\t\t}",
+    "\t\tif (ringW > 1e-3f)",
+    "\t\t{",
+    "\t\t\taccColor = ringC;",
+    "\t\t\tsumWeight = ringW;",
+    "\t\t}",
+    "\t}",
+    "",
+    "\t// MoodyClouds (night 12): dev view 7: red channel = share of the min colours, green = 1 - opacity of the clouds",
+    "\tconst float mcMinShare = mcMinW / max(sumWeight, 1e-6f);",
+    "",
+    "\tif (MC_UPSCALE_EDGE > 0.0f && sumWeightE > 1e-3f)",
+    "\t{",
+    "\t\taccColor = accColorE;",
+    "\t\tsumWeight = sumWeightE;",
+    "\t\tcloudDepth = cloudDepthE;",
+    "\t\tfogWeightSum = fogWeightSumE;"
+   ]
+  },
+  {
+   "at": 2659,
+   "remove": 0,
+   "ctx": "17cbed6945b5328e",
+   "insert": [
+    "\t// dev view 8 (night 12): red where the full-res depth counts as sky (> 0.999), green = depth itself",
+    "\tif (MC_DEBUG_VIEW > 7.5f && MC_DEBUG_VIEW < 8.5f)",
+    "\t{",
+    "\t\tconst float lum = dot(accColor.xyz, 1.0f) + 0.002f;",
+    "\t\taccColor.xyz = (depth > 0.999f) ? float3(lum, 0.0f, 0.0f) : float3(0.0f, lum * saturate(depth), 0.0f);",
+    "\t\taccColor.w = 0.3f;",
+    "\t}",
+    "\tif (MC_DEBUG_VIEW > 6.5f && MC_DEBUG_VIEW < 7.5f)",
+    "\t{",
+    "\t\taccColor.xyz = lerp(accColor.xyz, float3(dot(accColor.xyz, 1.0f) + 0.002f, 0.0f, 0.0f), mcMinShare);",
+    "\t}"
    ]
   }
  ]

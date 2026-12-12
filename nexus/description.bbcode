@@ -18,7 +18,7 @@ MoodyClouds reworks the game's volumetric cloud shader. The weather system, wind
 [size=3][color=#D4D4D8][list]
 [*][b]Billows and cauliflower heads[/b] - each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
 [*][b]Flat bases, rounded tops[/b] - fair-weather clouds sit on a common base and narrow into heads.
-[*][b]Clean edges[/b] - clear, dense silhouettes instead of a milky, frayed rim; soft wisps only at the cloud base, a finer detail layer on near clouds.
+[*][b]Clean edges[/b] - clear, dense silhouettes instead of a milky, frayed rim; soft wisps only at the cloud base, a finer detail layer on near clouds that no longer crumble into small white specks.
 [*][b]Storm-style cells on grey skies[/b] - cloudy, overcast and shower skies show bulging single cells with valleys between them, heavier and darker from below, instead of a flat grey sheet.
 [*][b]Structured undersides[/b] - seen from below, the base hangs lower in rounded bulges with lighter seams between them: no more smooth flat plates.
 [*][b]Soft bases on grey skies[/b] - the cloud base hangs lower in soft, uneven bulges that fray out, so from below the deck no longer reads as one flat sheet.
@@ -37,7 +37,7 @@ MoodyClouds reworks the game's volumetric cloud shader. The weather system, wind
 [/list][/color][/size]
 
 [size=4][b]Performance[/b][/size]
-[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds, measured with 1.1.1 (1.1.2 adds no costly part): about [b]+3 ms on a cloudy day[/b] looking at the tree line and sky, +2 ms looking up, and up to about [b]+4.4 ms looking up into a storm[/b] (RTX 5070 Ti, 2560x1440, DLSS upscaling, Volumetric Effects on Experimental). That is about three times the extra cost of 1.0.0: the structured undersides, storm-style cells and clean edges are what it buys. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.[/color][/size]
+[size=3][color=#D4D4D8]Extra cost per rendered frame compared with vanilla clouds, measured with 1.1.1 (1.1.3 is not measured yet): about [b]+3 ms on a cloudy day[/b] looking at the tree line and sky, +2 ms looking up, and up to about [b]+4.4 ms looking up into a storm[/b] (RTX 5070 Ti, 2560x1440, DLSS upscaling, Volumetric Effects on Experimental). That is about three times the extra cost of 1.0.0: the structured undersides, storm-style cells and clean edges are what it buys. Lower Volumetric Effects settings render the clouds at a lower resolution: cheaper, with less fine detail on near clouds.[/color][/size]
 
 [size=4][b]Installation[/b][/size]
 [size=3][color=#D4D4D8][b]Manual install only.[/b]
