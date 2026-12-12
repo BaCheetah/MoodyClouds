@@ -862,3 +862,48 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   overcast 3 h y045 3.7e5 / 3.0 / 9 % -> 5.6e5 / 2.9 / 8 %, y225 5.0e5 / 2.9 / 8 % -> 6.6e5 / 2.8 / 7 %;
   overcast_C 1 h 3.6e5 / 2.3 / 3 % -> 3.9e5 / 2.5 / 4 %; dawn 8.8e5 / 2.7 / 7 % -> 6.0e5 / 2.7 / 7 %. c5gx neither
   removes nor adds to the night puff field (a bit more contrast at overcast 3 h); a calmer night deck needs its own fix.
+
+## 34. The tree-line rim at the 1/3 cloud image is neither the upscale weights nor virga (2026-12-11 night 12 B1, MoodyBot `cloud_hdr_ab.py --set halo12`, `r_VolumetricClouds` 1, kutna, c5gx values from work; crops of `k_storm_tower` y0 17 h at 1280, tree line 3x nearest)
+- User (16:45): the halo shows only in storms, only on far tree crowns, there always; very strong in the foggy-storm
+  showcase clip.
+- `MC_UPSCALE_EDGE` (CloudsBlendPS: Gaussian weight in the relative depth difference instead of vanilla
+  (min / max)^4; 0.1 and 0.05): the rim is unchanged against the control u0. So the rim pixels do not mix the
+  sky ray into the crowns.
+- `MC_UPSCALE_EDGE` 0.1 + `MC_VIRGA` 0: the rim stays, light blue-grey instead of warm (and the sky above the trees
+  lighter). Virga only tints it.
+- The rim hugs the crowns on the sky side, 1-2 px at 1280. A sky pixel takes the max colour of its 4 texels at full
+  weight; next to the trees those texels also hold scene depth. Next test: `MC_UPSCALE_SKY` (a sky pixel ignores the
+  max colour of texels with scene depth, `pow(min / max, 64)`), builds s1 `0dd8eeb8`, s1 + u10 `53abe415`.
+- `MC_UPSCALE_SKY` (s1, sky pixels from pure-sky texels only): rim unchanged (19:25). So neither the weights nor the
+  texel choice of the upscale makes it. Settings read (no change): `r_Sharpening` 0, `r_AntialiasingTAASharpening`
+  0 in the 2026-12-03 dump; the game renders at 2/3 scale and an upscaler draws the output. Next: the same views with
+  `r_VolumetricClouds` 0 (no volumetric clouds) and 3 (diagnosis toggle, set back at once): does the rim belong to
+  the cloud image at all?
+- **The rim belongs to the 1/3 cloud image** (20:14, same session, c5gx control): with `r_VolumetricClouds` 0 (no
+  volumetric clouds) the crowns stand clean against the sky, no rim; at 3 no rim either (the storm had thinned by
+  then). Why s1 could not work: a sky pixel within ~1 texel of a crown has all 4 bilinear texels holding scene
+  depth, so down-weighting them all keeps the same mix. `MC_UPSCALE_SKY` 2 (build s2 `4067e84e`): such a pixel takes
+  the max colour of the pure-sky texels in the next ring (5x5 minus the inner 3x3, weighted 1 / (1 + d^2)).
+- `MC_UPSCALE_SKY` 2 (s2, next pure-sky ring): rim unchanged (20:24). `ENABLE_FULL_SIZE_FOG` is off in this build,
+  so the blend adds no fog of its own.
+- **Dev view 7** (red = share of the min colours per pixel, d7 `ac299449`, 20:30): open sky reads orange (vanilla
+  weights give min and max colour 50 / 50 where both depths are at the far plane), the sky pixels along the crowns
+  read untinted (max colour only: their texels' min depth is the tree). So the rim is the jump from the 50 / 50 mix
+  to max-only; in storms the min and max colour of a sky texel differ (the min ray gets its own fog / virga
+  snapshot), at full res and without volumetric clouds there is no such texel edge. Fix candidate `MC_UPSCALE_SKY` 3
+  (s3 `a3bdb1a4`): sky pixels never take the min colour; tree pixels unchanged.
+- s3 (sky pixels max colour only): rim unchanged (20:40). **Dev view 8** (red = full-res depth > 0.999 = sky,
+  green = cloud colour x depth elsewhere; d8 `6610842b`, 20:46): the sky test is right (sky red), and the rim is
+  **green, i.e. on the tree side**: the crown pixels along the sky carry a brighter cloud colour than the trees
+  below. Far crowns sit near the far plane, so the vanilla weight (d / D)^4 of an edge texel's max colour (a sky ray
+  with clouds and virga up to 30 km) stays 0.3-0.8, and even a Gaussian in the relative depth (u10 / u05) leaks.
+  Every sky-side fix (s1-s3) missed it. Candidate `MC_UPSCALE_SKY` 4 (s4 `3e6fd920`): a pixel with scene depth never
+  takes the max colour of a texel whose max depth is the sky.
+- s4 (scene pixels never take a sky texel's max colour): rim still there, perhaps a little thinner (20:55). So the
+  crown pixels' min colour itself is brighter than the inside of the tree line, where vanilla mixes min and max
+  50 / 50 (both rays end at the trees but get their fog separately: max ray at the cloud front depth, min ray at
+  `distanceAvgMinDepth`). Candidate `MC_UPSCALE_SKY` 5 (s5 `758336c5`): scene pixels min colour only, sky pixels
+  max colour only (max only as a fallback).
+- s5 (21:02): rim fainter, not gone, virga unchanged; the best of the five, never installed. The crown texels' own min
+  colour is still brighter than the inside of the tree line. Next: why (ray step spacing to 30 km against the trees, or
+  the temporal reprojection rejecting edge texels). Crops: MoodyBot `reports/night12/halo_u0_s5.png`.
