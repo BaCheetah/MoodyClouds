@@ -912,3 +912,221 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
 - s5 (21:02): rim fainter, not gone, virga unchanged; the best of the five, never installed. The crown texels' own min
   colour is still brighter than the inside of the tree line. Next: why (ray step spacing to 30 km against the trees, or
   the temporal reprojection rejecting edge texels). Crops: MoodyBot `reports/night12/halo_u0_s5.png`.
+
+## 35. The fan by day: same pattern in the volumetric cumulus, origin still open (2026-12-13, two user screenshots in normal play, installed build not checked; offline measurements, no game run)
+- User (two daytime shots, broken cumulus, ~15-30 deg up): the same fan as the night shots of §29 / §33, now in big,
+  low cumulus: rows and streaks of the field run together towards one point on the horizon. So it is not the
+  cirrocumulus (9 km, off-rows since 1.1.2) and not a night-only effect.
+- No built-in direction in the inputs: the density code samples the coverage (`pc.xy / 30000`), shape, detail, relief
+  and lift noise with one scale for x and y, the local map is off (`MC_MAP_LOCAL` 0). Vanilla `cloud_mask.dds`
+  (`VolCloudMaskTex`, 2048², BC4, mean 0.356, sd 0.133): structure-tensor coherence over the whole tile 0.014; angular
+  power spectrum flat within ±10 % at 64-256 cycles per tile, ±25 % at 16-64 (2-16 too few samples to read).
+  `noise3d.dds` is cubic Worley / Perlin by construction (`tools/make_noise.py`).
+- The shots (structure tensor in 48 px blocks, red marks masked): signed tilt goes from +0.48 (lines falling to the
+  right) on the left to -0.37 on the right, zero near the frame centre (x 1043 / 1085 of 2000). That alone does not
+  prove a fan: plain perspective of an isotropic field does the same (cells stretch along the iso-distance arcs
+  around the zenith, U-shaped in a pitched-up view). The hint against plain perspective: in the top third the centre
+  columns lose their horizontal grain (cos 2a +0.06 / -0.02 and +0.17 against +0.37 to +0.75 at the sides), while
+  perspective would make the centre the most horizontal. ~~Weak to medium evidence~~ **Void, see the third shot.**
+- Third user shot, same session, a few game minutes later, turned about 180 deg (compass SO-S-SW-W, centre ~SSW;
+  larger, more separate clumps): **no pattern by eye**. The same measures give the same numbers as the two fan shots:
+  tilt +0.44 left to -0.41 right, zero at x 1034; top third centre cos 2a -0.03 / +0.04 / -0.15 against +0.23 / +0.78
+  at the edges. So these image-space statistics only show the perspective of the view and say nothing about the fan.
+  A real measure needs the camera: rectify the sky to the cloud base plane (pitch and FOV known from MoodyBot) and
+  look for a world direction there.
+- What the third shot means: a world-fixed fan along the earlier view direction would have its twin (the opposite
+  vanishing point) in this view; the user sees none. Either the fan comes and goes within minutes (field or weather
+  state), or it needs a fine, dense field like the first two shots. A pure perspective illusion would also show here
+  if the field were the same; it was not.
+- Suspect (not tested): the cloud motion. A layer drifting with the wind has a screen flow that radiates from the
+  wind's vanishing point on the horizon; anything that smears along the motion (temporal reprojection, §9 saw it smear
+  the ribs) draws streaks towards that point, by day and night alike.
+- Decisive test (one spot, a few minutes): turn the camera 90 / 180 deg (a world-fixed vanishing point stays on its
+  landmark and has a twin behind; a perspective illusion stays in the frame centre), then
+  `r_VolumetricCloudsTemporalReprojection` 0 for a moment (fan gone = reprojection; set back to 1), and the vanishing
+  point against the wind direction (`GetWind`). Queued as MoodyBot night 13 block D.
+
+## 36. Cost anatomy, level 1 / Lite switches and a storm look (2026-12-14, MoodyBot night 13 blocks O / S; code in `work/` only)
+- **Anatomy** (code reading by a subagent, `notes/night13/clouds_anatomy.md`): the extra cost over vanilla sits in
+  `RenderCloudMonolithicCS`. Per far cloudy pixel (cloudy mixed view, 96 steps) ~1180 texture fetches against
+  vanilla's ~720: lighting of lit samples ~40 % (9-10 full density lookups per lit sample outside the shadow-volume
+  core, vanilla 3), edge refinement ~25 % (~14 lookups per entry), view march ~35 %. Detail, fine and relief read
+  mip 0 of a high-frequency 3D noise (cache misses). No integer math in the hot path. On a GTX 1060 the texture rate
+  (not the integer multiply that hurts MoodyRain, MoodyRain FINDINGS section 23) is the bottleneck.
+- **Switches** (all default to today's path; `notes/night13/clouds_l1_changes.md`): exact savers `MC_OPT_REUSE_DENSITY`
+  (density at the light-ray origin reused), `MC_OPT_TURB_SKIP` (turbulence lookups skipped where |turbulence| <= 1
+  cannot change the envelope), `MC_OPT_SUN_SAT` (sun march stops at the 1e-6 transmittance floor),
+  `MC_OPT_SHADOWGEN_DEDUP`, `MC_OPT_EXP_OCT`; look levers `MC_EDGE_REFINE` 2 (bisection only, the missed segment lit
+  with the sample), `MC_LIGHT_STEPS_LOW` / `MC_LIGHT_LOW_T`, `MC_LIGHT_DETAIL`, `MC_SKY_EST`, `MC_SHADOWGEN_DETAIL`,
+  `MC_DETAIL_MIP`; compile-time guards for the zero values Lite uses.
+- **The default path is not bit-identical in DXIL** (build of the pre-night file vs the new file with no `--set`,
+  disassembled with the mod tools' dxcompiler): `computecloudmap`, `densityreadback`, `cloudsblend`, `reprojectclouds`
+  and the vertex shader are identical; `rendercloudmonolithiccs` has 130 `sampleLevel` calls instead of 150 (fmul
+  2793 vs 3166) and `cloudshadowgencs` 36 instead of 27. The subagent's edits alone already give this (bisected: its
+  file without the storm switches differs the same way). It may be a different inlining / unrolling of the same
+  arithmetic (the guards add `[branch]` structure), but that is not proven. Until it is, release 1.1.3 (`r113`,
+  `14d400be`) is the reference for every look and cost comparison, and the default path of `work/` is not adopted
+  into the patch.
+- **Measured** (MoodyBot night 13 C1, 2026-12-14 04:47-06:19; K2, refocused, Trosky `t_castle_glade` 13 h, paired
+  `r_VolumetricClouds` 0 -> 1, one run per view, one launch per build; rain = MoodyRain work base pak; ms, cloudy
+  mixed / cloudy sky / storm mixed / storm sky):
+
+  | build | cloudy mixed | cloudy sky | storm mixed | storm sky |
+  |---|---|---|---|---|
+  | vanilla clouds | +1.34 | +1.20 | +1.26 | +1.21 |
+  | release 1.1.2 (`412140bc`) | +6.54 | +5.54 | +5.24 | +4.00 |
+  | release 1.1.3 (`14d400be`) | +6.25 | +4.94 | +5.08 | +3.38 |
+  | work defaults (`base`) | +6.32 | +4.82 | +5.15 | +3.48 |
+  | level 1 exact savers (`l1`) | +6.37 | +4.86 | +5.17 | +3.52 |
+  | l1 + `MC_EDGE_REFINE` 2 (`er2`) | **+3.85** | +3.27 | +2.99 | +2.27 |
+  | l1 + edge 2, light steps low 2 @ T 0.1, no fine in light, no detail in the shadow volume (`l1b`) | +4.19 | +3.50 | +3.43 | +2.37 |
+  | Lite (section 7b values) | **+1.71** | +1.75 | +1.83 | +1.98 |
+  | Lite + edge refine 0 + 2 light steps (`lite2`) | +1.38 | +1.38 | +1.47 | +1.52 |
+
+- 1.1.3 costs about **+4.9 ms over vanilla** in the cloudy mixed view (+3.8 storm mixed) under this key; 1.1.3 did
+  not add cost over 1.1.2. The work defaults cost the same as 1.1.3 (within one-run noise): the DXIL difference
+  above changes no cost. The exact savers of level 1 save nothing measurable (the fetch-count model of the anatomy
+  overestimated them; the kernel is not fetch-bound there, or DXC already did the work).
+- **The edge refinement is the big item**: `MC_EDGE_REFINE` 2 (keep the bisection, light the missed segment with the
+  sample instead of a second density + lighting call) takes 2.4 ms off cloudy mixed (-38 % of the clouds' cost, -49 %
+  of the extra over vanilla). Whether it is invisible is the open question (look A/B in night 13 S1). The other 1b
+  levers add nothing on top.
+- Lite lands at +0.4 ms over vanilla (cloudy mixed), lite2 at vanilla's cost.
+- **Storm look, pass 1** (night 13 S1, 08:15-09:50; `cloud_hdr_ab.py --set s13`: Kutna Hora `k_cumulus` spot,
+  `foggy_storm_no_rain` 13 h up 40 deg / horizon 6 deg, 17 h up 25 deg, `foggy_storm` 13 h in rain, Sedlec storm,
+  storm tower; OBS stills). Builds: vanilla, 1.1.2, 1.1.3, `sc1` (`MC_SCUD` 1: ragged fragments in a 500 m band
+  below the storm base, near and far, 1.6x the deck's drift), `st1` (storm towers: near detail kept, +500 m relief,
+  +0.25 underside shade, billow erosion 0.85), `sa1` (both).
+  - 1.1.2 and 1.1.3 look the same in the storm (no flattening by 1.1.3's near-cloud values).
+  - Blind sheets (5 views x 5 builds, a real storm photo of the user as reference) to a Fable subagent and agy Gemini
+    4 Carbon: both rank the scud looks first ("the only one that reads as low and pressing"), Carbon sa1 in 4 of 5
+    rows, Fable sc1 in 3 and sa1 in 1. Both call 1.1.3 / vanilla a flat grey sheet, and both find **a vertical
+    saw-tooth comb along the lower edge of the bright horizon band in 1.1.3** (Fable: "pale band with vertical comb";
+    the same in st1, much stronger: its extra relief / shade make spiky stalactites).
+  - Flaws of the scud look (both): a grey haze below the deck washes out the forest and fields, a slightly regular
+    blotch pattern towards the horizon, soft smears right overhead (scud sits in the low-res cloud image), a bright
+    halo on backlit tree lines. Pass 2: thinner band (350 m), bigger or sparser fragments, a near fade
+    (`MC_SCUD_NEAR` 1.5-2.5 km), with only the near detail + erosion part of st1 (`sb2`, `sb3`, `sc2`-`sc4`).
+- **Is `MC_EDGE_REFINE` 2 visible?** Split screen in one frame (`MC_SPLIT` 1, dev only: left half today's refinement,
+  right half 2; pak `spl` `7457bcca`; coarse + cells + s13 sets, 12:09-12:26). At normal size no seam; at 1:1 a faint
+  vertical line at the centre of grey decks: right (er2) slightly lighter and flatter, left more billow contrast.
+  Blind test (6 split + 4 unsplit stills, shuffled): the Fable subagent found the seam in 3 of the 6 split images
+  (clear in `d_cloudy13_up` looking up at a cloudy deck: z 7-9 in a column-step test; faint at the horizon; one
+  outline step on a fair cumulus) and none in the 4 controls; agy Carbon, full frame only, saw no difference in any.
+  So er2 is not "no visible loss": it flattens grey undersides a little. It stays a choice for the user (-2.4 ms
+  cloudy mixed) and a Lite lever; not in the night-13 winner.
+- **Fan, day sweep** (D, section 35; 12:37-12:45, `cloud_hdr_ab.py --set fan13`: Kutna Hora `k_cumulus` spot, 8
+  headings at pitch 20 for `semicloudy_clear` 10 h / `cloudy_no_rain` 11 h / `semicloudy_clear` 12 h, 4 headings at
+  pitch 35; release 1.1.3): no fan of rows in the volumetric cumulus in any of the 28 views. What does converge is the
+  cirrus fibre layer (fixed world direction `MC_CIRRUS_ANGLE`, by design; parallel fibres meet at a vanishing point):
+  visible at 10 h toward 45-135 deg and 12 h toward 0 / 90 deg. The user's fan (2026-12-13) is a dense field of small
+  cells in rows, a state this sweep did not reach. The user's real photos of 2026-12-13/14 (MoodyBot
+  `notes/night13/user_weather/` 05-07) show the same thing in a real sky: stratocumulus rows converging in
+  perspective. A fan as such is natural; the open point is only why it came and went within minutes in game. Not
+  pursued further tonight (low priority, user 2026-12-14).
+- **Storm look, pass 2** (S2, 11:10-12:25: 1.1.3, `sc2` (cover 0.25, 2 km fragments, density 1.5), `sc3` (cover 0.3, 350 m
+  band, density 1.3), `sc4` (amount 0.8, cover 0.35, 2.6 km fragments, density 1.6), all with `MC_SCUD_NEAR` 1.5-2.5 km;
+  `sb2` / `sb3` = sc3 / sc2 + near detail + erosion 0.85). The near fade removes the soft smears overhead (looking up the
+  scud builds read like 1.1.3 again). Blind: Fable ships sc4 ("few large dark ragged bands in front of a bright tower
+  band", first in 4 of 5 rows) and calls the 1.4 km fragments of sc3 / sb2 / sb3 a "leopard pattern"; Carbon ships sc3
+  (first in 4 of 5 rows) and finds sc4 "milky". Both: every scud build still greys the landscape (rays to the far ground
+  cross the band). The structure part (near detail + erosion) wins nothing. Pass 3: `MC_SCUD_UP` 1 (scud only on rays
+  above the horizon, `smoothstep(-0.01, 0.06, dir.z)`): `sc5` = sc3 + up, `sc6` = sc4 + up.
+- **Pass 3** (S3, 13:37-13:52: `sc5` = sc3 + `MC_SCUD_UP`, `sc6` = sc4 + `MC_SCUD_UP`): the landscape stays exactly as
+  hazy as without `MC_SCUD_UP` (sc5 vs sc3 horizon views): the haze does not come from scud on rays to the ground. Next
+  suspect: the virga lead, which with scud starts at the camera (`leadStart` 0) instead of at 2.5 km, so every ray to
+  the ground marches a stretch through the band region and its averaged fog distance changes. Pass 4 (`sc7` / `sc8` =
+  sc6 / sc5 values): the lead starts at the camera only on rays that can see scud (`g_McScud x g_McScudRay` > 0).
+- **Pass 4** (S4, 14:27-14:42): `sc7` (sc4 values) / `sc8` (sc3 values) with the lead to the camera only on rays above
+  the horizon: **the landscape is as clear and dark as in 1.1.3 again** (the haze came from the lead, not from scud).
+  Final blind (6 views: 1.1.3 / sc7 / sc8, user photo as reference): Fable and Carbon both ship **sc7** ("a few large
+  dark ragged fragments in front of a bright gap / tower band", "broad soft-edged dark ragged low scud ... lowers the
+  ceiling without looking noisy"), first in 4 of 6 rows each; sc8 turns into a blotch / leopard pattern toward the
+  horizon; 1.1.3 again "flat grey sheet with vertical saw-tooth fringes". Flaws named: fragments partly stretched into
+  horizontal bands (read as stratus), looking straight up little changes, a hard horizontal haze line along the tree
+  line in the Sedlec view (sc7 and sc8; the lead start switched hard at the horizon band) -> `sc9` = sc7 with the lead
+  start continuous over the band (S5).
+- **Cost of the storm candidates** (W2, 14:42-15:10, one launch each, one run per view): sc7 cloudy mixed +6.89 /
+  sky +4.77, storm mixed +5.71 / sky +4.02; sc8 storm mixed +6.80 / sky +4.76 (1.1.3 in C1: +6.25 / +4.94 / +5.08 /
+  +3.38). sc7 lies ~0.6 ms above 1.1.3 in the cloudy views too, where no scud is drawn (storm weight 0): launch spread
+  (and possibly the restructured default path), so sc7's scud costs less than one run's noise; sc8 (dense, thinner
+  band) about +1.1 ms in the storm on top.
+- **Pass 5 = night-13 storm winner** (S5, 15:17-15:25): `sc9` = sc7 with the lead start continuous over the horizon
+  band (`MC_VIRGA_NEAR0 x (1 - ray weight)`): the haze line along the Sedlec tree line is gone (tree line as in 1.1.3),
+  the scud bands stay. Installed for play at the night-13 handback (`1a647bee`, dev pak). Values: `MC_SCUD` 0.8,
+  `MC_SCUD_COVER` 0.35, `MC_SCUD_TILE` 2600, `MC_SCUD_DENSITY` 1.6, `MC_SCUD_NEAR` 2500, `MC_SCUD_UP` 1,
+  `MC_SCUD_DEPTH` 500, `MC_SCUD_DRIFT` 0.6. Open for the user's eye: in motion (the scud drifts 1.6x the deck), at
+  dawn / dusk / night, in the director's own storm chain, and whether the fragments read as torn scud or as stratus
+  bands.
+- **sc9 at dusk and night** (P6, 15:34-15:48, set `s13b`, `foggy_storm_no_rain`; 1.1.3 vs sc9): 19 h: the scud fragments
+  catch the warm low light (pink-lit rags in front of the dark deck), a clear gain over 1.1.3's even band; 22 h: both
+  equally dark, nothing odd. 06 h: the storm weather did not take in either launch (fair sky), no comparison.
+- **sc9 in motion** (P7, 16:18-16:27, showcase shots `k_storm_builds` (storm builds over Ratbor, ratio 600, director
+  `mw_set foggy_storm 1`) and `k_storm_tower`, OBS clips, 1.1.3 vs sc9; side by side tone-mapped in MoodyBot
+  `notes/night13/showcase/sbs_*.mp4`): sc9's scud drifts as layered dark bands under the deck and keeps the landscape
+  clear; 1.1.3 shows the vertical comb at the horizon band in the tower shot. No flicker or popping seen in the
+  scud at these speeds. Judgement for the user.
+- **sc9 in the morning** (P8, 16:48-16:56, set `s13c`, 07:30, `foggy_storm_no_rain`): with the sun behind, the scud bands
+  take the warm morning light (a gain); looking toward the low sun the scud lights up strongly (forward scattering): a
+  broad bright glow at the side and a bright haze over the hill line. Either drama or a veil: the first thing to tune
+  if the user finds it too bright (darker scud, less sun scattering in the scud band).
+
+## 37. The clouds glow red until 22 h: the profiles' own cloud colour; earlier end of the sunset (2026-12-19, two user shots in play, `summer_overcast_C`, Kutna Hora, build `1a647bee`; profile curves read from the level data; code in `work/` only)
+- User: the sunset should end earlier. Shots at 21:35 and 21:40, looking west-north-west: orange-red cloud bodies over a
+  town that is already dark (first shot: picture median 0.64 nits, p99 4.2 nits).
+- **Cause**: in the weather profiles the sun intensity is 0 from 21:00 on (most profiles), but the cloud light is mostly
+  a colour of its own ("Cloud shading: Sun custom color", influence 0.5-1 in the evening). It stays deep red until 22 h
+  and only its multiplier fades (`summer_overcast_C`: 0.2 at 21:00, 0.03 at 21:30, 0.01 at 22:00, 0 at 22:30); from 23 h
+  it is the blue moonlight. Eye adaptation lifts the faint red rest.
+- Model of the shader input `shadeColorFromSun`: lerp(sun x multiplier, custom colour x multiplier, influence), sun in
+  lux / 10^4. It gives 0.11-0.12 for `foggy_storm` at 19.93 h, where the debug table had read 0.121 (§1). Luminance at
+  20:45 / 21:00 / 21:15 / 21:30: `summer_overcast_C` 0.096 / 0.023 / 0.011 / 0.002, `cloudy_no_rain` 0.098 / 0.045 /
+  0.021 / 0.003, `semicloudy_clear_B` 0.131 / 0.060 / 0.031 / 0.004. Moonlight 0.0004-0.009: brighter than the late red,
+  so brightness alone cannot separate them; red / blue does (evening mostly 2-20, moonlight below 0.65).
+- **Change** (`McDuskLight`, applied once where the kernel reads the sun colour): in the evening (sun in the west) a warm
+  light turns into cool dusk light of `MC_DUSK_KEEP` 0.5 x its luminance while its luminance falls from `MC_DUSK_LUM1`
+  0.08 to `MC_DUSK_LUM0` 0.015. `MC_DUSK_END` 0 = old look. Earlier end = higher LUM values.
+- Computed share of the red that is gone (same on both maps): up to 20:45 0 % (except storms and one shower profile);
+  21:00: overcast 96-99 %, `cloudy_no_rain` 57 %, `semicloudy_clear_B` 23 %, `cloudless_sunny` 0 %; 21:15: 98-100 / 98 /
+  85 / 48 %; 21:30: 98-100 % in all normal profiles except `foggy_storm_B` (72 %, hardly red there). Storms start earlier
+  (`foggy_storm` 48 % at 20:30), their light is dim all day. Dawn and moonlight 0 %. Quest profiles get it too (the
+  shader does not know the profile): `q_M50_desperate_defence` 87 % at 21:24.
+- First build `7e9224c4` **did nothing in game**: the evening test asked for the sun at world -x (taken from §13), clouds
+  stayed red until 22 h in the tour. Measured with the number view (`MC_DEBUG_VIEW` 1, Kutna Hora, `summer_overcast_C`):
+
+  | hour | sun direction x / y / z | light luminance |
+  |---|---|---|
+  | 20.8 | -0.024 / 0.999 / 0.027 | 0.065 |
+  | 21.2 | 0.057 / 0.998 / -0.027 | 0.011 |
+  | 21.6 | 0.139 / 0.987 / -0.078 | 0.0015 |
+  | 22.0 | 0.222 / 0.967 / -0.124 | 0.0003 |
+  | 22.6 (moon) | -0.142 / -0.884 / 0.446 | 0.0019 |
+  | 4.5 | 0.976 / -0.206 / -0.076 | 0.002 |
+  | 5.0 | 0.952 / -0.306 / -0.013 | 0.021 |
+
+  The luminances match the model above. **No season effect**: game days 54 and 91 give the same numbers.
+- Fixed build `6eb47d25` (`dusk2`, evening = sun direction y above 0.2 to 0.6), checked in game (fixed camera towards the
+  sun, `semicloudy_clear_B`): 20:42 and 21:00 orange, 21:12 pale mauve, 21:24 blue-grey, 21:36 dark clouds over an
+  orange horizon, 22:48 moonlit without red. Dawn 4:36 and 5:00 still orange-red. At 21:24 the blue is the strongest:
+  first candidate for a milder tint. The change in motion was not watched.
+- User (2026-12-19, in the tour): "sunset looks good", said about `7e9224c4`, i.e. the old course of the light.
+  Asked with a picture of both, the user chose the earlier end: **`6eb47d25` installed for play** (2026-12-19 16:15).
+  Open for play: the change in motion, the blue at 21:24, dusk in storms. Paks and the state before:
+  `notes/dusk_2026-12-19/`. Not in the patch, not in the changelog.
+
+## 38. A hard horizontal edge in storm rain: air haze of the cloud pass in front of the landscape (2026-12-19, user in play with `sc9`; code in `work/` only)
+- User: in rain there is sometimes a hard border in the middle of the screen, like fog that is cut off. Reproduced at
+  `k_treeline` (13 h, `foggy_storm`, rain 1.0): pale haze over the tree line above a horizontal line, dark and clear
+  trees below it. Also on the right side of the Sedlec graveyard view.
+- Not the rain: `r_Rain` 0 keeps the edge, `r_VolumetricClouds` 0 removes it.
+- Cause: in storms the view march gets a lead below the cloud base (virga, scud), also on rays that end on the ground or
+  a tree long before the cloud layer. The vanilla run is empty there. With the lead it added the cloud pass' air haze
+  (`GetAtmosphericInscattering`, camera to lead start and along the lead) on top of the scene, which has its own fog. With
+  scud (§36, `MC_SCUD_UP`) the lead starts at the camera only on rays from the horizon up: near trees got the haze above
+  that line and none below. `sc9`'s continuous lead start only moved the line, the §36 check missed it.
+- Fix: `MC_LEAD_HAZE` 0: no air haze on rays where only the lead runs; the shafts and the scud themselves still draw.
+  Checked before / after at 4 spots, 5 pictures (13 h storm): edge gone, landscape clear, sky as before. Not checked:
+  other hours, motion, cost.
+- 1.1.3 starts the lead at 2.5 km on all rays, so this horizon line should not show there; landscape beyond 2.5 km should
+  get the extra haze too (from the code, not checked in game).
+- Installed for play: `2326b995` (`notes/edge_2026-12-19/dusk3.pak` = `dusk2` + this fix).
