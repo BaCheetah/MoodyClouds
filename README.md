@@ -33,6 +33,20 @@ Billows, cauliflower heads, flat bases and clean edges instead of soft blobs. St
 ### A sky with depth
 Cirrus fibres and small high cloudlets far above, **dark rain shafts below distant storm cells**, and a cloud layer that curves down to the horizon.
 
+<details>
+<summary><b>3 more pictures in real HDR. The storm is brightened for the page.</b></summary>
+
+<p align="center"><img src="docs/img/clouds_cumulus.jpg" alt="Fair weather over the fields."></p>
+<p align="center"><sub>Fair weather over the fields.</sub></p>
+
+<p align="center"><img src="docs/img/clouds_silver.jpg" alt="An afternoon over the meadows."></p>
+<p align="center"><sub>An afternoon over the meadows.</sub></p>
+
+<p align="center"><img src="docs/img/clouds_tower.jpg" alt="A storm hangs over the land."></p>
+<p align="center"><sub>A storm hangs over the land.</sub></p>
+
+</details>
+
 ## Before you download
 
 > [!WARNING]
