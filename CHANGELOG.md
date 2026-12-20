@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- **Torn Clouds Below the Storm**: ragged dark fragments drift below the base of storm decks, faster than the deck itself, so a storm hangs low and heavy instead of reading as one flat grey sheet. In low sun they catch the light.
+- **The Sunset Ends Earlier**: the clouds kept glowing red until about 22 h over a town that was already dark. Now the red fades into cool dusk light from about 21 h on, earlier under overcast and storm skies, later on clear evenings. The sunset itself, dawn and moonlight stay as they were.
+- **No More Fan of Rows**: the bulges of the cloud base repeated every 2.5 km, which showed in thin cloud layers as rows running together towards the horizon. That repeat is gone.
+- **Clear Landscape in Storms**: the pass that draws the distant rain shafts also laid a second layer of haze over the landscape in front of them. It no longer does; the shafts themselves stay.
+
 ## 1.1.3
 - **Solid Near Clouds**: the fine detail carved the thin rim of near clouds into detached crumbs, and the clean edges turned each crumb into a hard white dot. The detail now eases off where a cloud gets thin and near the camera, so near clouds keep solid edges with natural lobes and the same amount of cloud.
 - **Fewer White Specks**: tiny lone fragments and small puffs that stood apart from any cloud no longer show (about 30 to 40 % fewer specks in test views). Far fair-weather clouds are slightly thinner at their lower parts.

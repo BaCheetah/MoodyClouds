@@ -2,109 +2,123 @@
 
 # MoodyClouds
 
-**Volumetric clouds for *Kingdom Come: Deliverance II* that read as real weather: billowing cumulus, glowing edges, brooding storm towers and cirrus high above.**
+<p align="center"><img src="docs/img/clouds_banner.jpg" alt="MoodyClouds for Kingdom Come: Deliverance II"></p>
 
-**MoodyClouds** reworks the game's volumetric cloud shader (`Clouds.cfx`). The weather system, wind and cloud placement stay the game's own: MoodyClouds changes how each cloud is shaped and lit, and adds a high cloud layer and distant rain shafts. Beauty comes first: the mod spends more GPU time than vanilla where you can see it, and the cost is listed below.
+**Vanilla has clouds. This has weather hanging over your head.**<br>
+Towering cumulus · Burning sunsets · Brooding storms · High cirrus · Distant rain shafts
 
-> **Best together with [MoodyWeather](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108)** (believable weather changes) and **[MoodyRain](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064)** (procedural rain drops). All three work on their own.
+[**Download on Nexus Mods**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106) · [Before you download](#before-you-download) · [Install](#install) · [Changelog](CHANGELOG.md)
 
----
+## What you will see
 
-## Why MoodyClouds? (The Problem It Solves)
-- **Soft blobs**: vanilla clouds are smooth, blurry shapes without bases, heads or edges.
-- **Flat light**: cloud tops get no light from the sky, edges turn dark, and a cloud facing the sun looks the same as one facing away from it.
-- **Grey storm sheets**: storms are one uniform grey ceiling.
-- **Empty blue**: there is nothing above the main cloud layer.
+MoodyClouds rebuilds how the game shapes and lights its volumetric clouds. Weather, wind and cloud placement stay the game's own.
 
----
+### Sunsets that burn
+Thin edges light up towards the sun, light sinks deep into the cloud bodies, and the evening turns them orange and pink. When the town below gets dark, the glow fades with it.
 
-## Key Features
+<p align="center"><img src="docs/img/clouds_sunset.jpg" alt="Sunsets that burn"></p>
+<p align="center"><sub>Same place, same time. Trosky.</sub></p>
 
-### 1. Cloud Bodies
-- **Billows and cauliflower heads**: each cloud is carved from its own 3D noise into rounded billows, with fine detail on near clouds.
-- **Flat bases, rounded tops**: fair-weather clouds sit on a common base and narrow into heads.
-- **Clean edges**: clouds have clear, dense silhouettes instead of a milky, frayed rim; soft wisps stay only at the cloud base. The edge of every cloud is searched precisely, and near clouds get a finer detail layer that eases off where a cloud gets thin, so their edges stay solid instead of crumbling into small white specks.
-- **Storm towers with anvils**: on stormy weather the clouds grow into tall cells that spread out below the top of the layer.
-- **Storm-style cells on grey skies**: cloudy, overcast and shower skies show bulging single cells with valleys between them, heavier and darker from below, even under a closed cover, instead of a flat grey sheet.
-- **Structured undersides**: seen from below, the base hangs lower in rounded bulges with lighter seams between them, and low-hanging bulges are shaded darker, so an underside is never one smooth flat plate.
-- **Soft bases on grey skies**: on cloudy weather the cloud base rises into the layer and hangs lower in soft, uneven bulges that fray out, so from below the deck no longer reads as one flat sheet.
-- **Closed storm decks**: heavy decks (storms, heavy overcast) close their small gaps, so no bright sunlit specks sit on a dark ceiling.
+### Storms that press down
+Vanilla storms are one flat grey lid. Here **torn dark fragments drift below the deck**, the underside has structure, and lightning flashes light up the whole ceiling. **New in 1.2.0.**
 
-### 2. Light That Glows
-- **Silver linings**: thin edges light up when you look towards the sun.
-- **Light inside the cloud**: light scatters deep into the cloud bodies, so clouds have bright tops, shaded undersides and real volume.
-- **HDR highlights**: on HDR displays sunlit cloud bodies keep their gradients instead of piling up into flat white areas at the display peak.
-- **No dark rims**: sky light reaches cloud tops and edges; the dark "powder" skin only shows on the side facing away from you.
-- **Sunsets and nights**: clouds glow orange and pink at sunset, and stay faintly visible in moonlight.
-- **Structured storms**: storms keep vanilla's darkness but show shelf edges, layered undersides and light breaking through thin spots. Lightning flashes brighten the whole cloud deck.
+<p align="center"><img src="docs/img/clouds_storm.jpg" alt="Storms that press down"></p>
+<p align="center"><sub>Same place, same storm. Sedlec. Brightened for the page.</sub></p>
 
-### 3. Depth to the Horizon
-- **Curved cloud layer**: the layer curves down towards the horizon, so distant clouds settle onto it as one bank instead of a stack of thin tiers, and cover the flat band at the edge of the world. Overhead clouds stay where they are.
-- **No cloud walls**: vanilla shapes clouds from a coarse local cloud map whose edges cut straight through the cloud field and leave ribbed "walls" with stepped tops near the horizon (most visible in time-lapses). MoodyClouds takes the current weather's values instead.
+### Clouds with a body
+Billows, cauliflower heads, flat bases and clean edges instead of soft blobs. Storms grow into tall towers that spread into an anvil.
 
-### 4. High Clouds
-- **Cirrus**: wind-swept fibres high above on fair days, streaming across the sky in long, gently bent strands.
-- **Cirrocumulus**: now and then separate fields of high cloudlets with clear edges and bigger, thicker cells in the middle; once in a while a field shows clear mackerel rows.
-- **Hidden under overcast**: they fade out when the sky closes up, and glow with the sunset.
+### A sky with depth
+Cirrus fibres and small high cloudlets far above, **dark rain shafts below distant storm cells**, and a cloud layer that curves down to the horizon.
 
-### 5. Rain Shafts in the Distance
-- **Virga**: during storms, soft dark streaks hang below distant storm cells, and low storm decks get a gentle veil of rain. Near rain stays the game's (or MoodyRain's).
+## Before you download
 
-### 6. Gameplay Stays the Same
-- Rain and ground cloud shadows follow the new cloud shapes (the game reads both from the same cloud data).
-- **Your quality settings stay yours**: MoodyClouds never changes a graphics option or cvar.
+> [!WARNING]
+> - **This is the expensive one.** On a cloudy day it adds about **4.9 ms per frame** over vanilla (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental). If your graphics card is the limit, 60 fps become about 46. A weaker card pays more.
+> - **Too slow?** A lower *Volumetric Effects* setting makes the clouds cheaper, with less fine detail up close.
+> - **Manual install, about two minutes.** It replaces an engine file, so Vortex and the in-game mod list cannot load it. You copy one file and add one line.
+> - **One cloud shader at a time.** Does not work together with *Bohemian Skies* or any other mod that replaces `Clouds.cfx` or `noise3d.dds`.
 
----
+Works with every regular `Mods` folder mod.
 
-## Installation
+## Install
 
-1. Download `MoodyClouds-x.y.z.zip` from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106) and extract it into your game folder (the one containing `Bin`, `Data` and `Engine`). Everything lands in `Engine\`: `MoodyClouds.pak` plus `MoodyClouds_README.txt` and `MoodyClouds_CHANGELOG.md`; nothing is added to the game folder itself.
-2. Open `Data\pak.cfg` in Notepad and add the line `engine\MoodyClouds.pak` directly below `engine\shadersbin.pak`, then save.
-3. If you use **Bohemian Skies**: remove its line from `Data\pak.cfg`. Both replace the same cloud shader, so only one of them can run.
-4. Start the game.
+1. **Extract the zip into your game folder**, the one that contains `Bin`, `Data` and `Engine`. Everything lands in `Engine`.
+2. **Open `Data\pak.cfg` in Notepad.** Directly below the line `engine\shadersbin.pak` add this line and save. Using *Bohemian Skies*? Remove its line here.
+   ```
+   engine\MoodyClouds.pak
+   ```
+3. **Start the game.** 
 
-**With an AI assistant**: download the zip, then give your assistant this sentence (the guide, [AGENT_INSTALL.md](AGENT_INSTALL.md), covers all three Moody mods):
+> [!TIP]
+> Clouds look like before? Then the line in `pak.cfg` is missing or sits above `engine\shadersbin.pak`.
+
+<details>
+<summary><b>Uninstall and update</b></summary>
+
+- **Uninstall:** Remove the line `engine\MoodyClouds.pak` from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak` and the two `Engine\MoodyClouds_*` text files. Vanilla clouds are back on the next start.
+- **Updating:** extract the new zip over the old one, the `pak.cfg` line stays.
+- **After a game update:** Steam may restore `pak.cfg`, just add the line again. If a patch changes the cloud shader, wait for an update of MoodyClouds.
+
+</details>
+
+<details>
+<summary><b>Let an AI assistant do it</b></summary>
+
+Download the zip, then give an assistant that can work with files on your PC this sentence. The [guide](AGENT_INSTALL.md) covers MoodyRain, MoodyClouds and MoodyWeather: it uses only the zips from Nexus, touches only the mods' own files and backs up what it edits.
 
 > Install MoodyClouds for Kingdom Come: Deliverance II from the zip in my Downloads folder, following https://github.com/BaCheetah/MoodyClouds/blob/main/AGENT_INSTALL.md
 
-**Uninstall**: remove that line from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak` (and the two `Engine\MoodyClouds_*` text files). **After a game update**: Steam may restore `pak.cfg`, so just add the line again.
+</details>
 
-> MoodyClouds overrides engine files, so it is **not** a `Mods\` folder mod: Vortex and the in-game mod list cannot load it. Do not combine it with other mods that replace `Clouds.cfx` or `EngineAssets/Textures/noise3d.dds`.
+## The full list
 
----
+**Shape**
+- Every cloud is carved from its own 3D noise into rounded billows, with finer detail on near clouds.
+- Fair-weather clouds sit on a common flat base and narrow into heads.
+- Clear, dense edges; soft wisps only at the cloud base.
+- Grey skies show single bulging cells with valleys between them, and their bases hang in uneven bulges.
+- Heavy decks close their small gaps: no sunlit specks on a dark ceiling.
 
-## Performance & Tested Setup
+**Light**
+- Silver linings towards the sun, bright tops, shaded undersides, no dark rims.
+- On HDR displays sunlit clouds keep their gradients instead of turning into flat white.
+- Faintly visible in moonlight.
+- Storms keep vanilla's darkness, with light breaking through thin spots.
 
-Cost of the clouds (frame time with clouds on minus clouds off) at one spot near Trosky, 13 h, same camera and the same game state for every build, measured with 1.1.1 (1.1.3 is not measured yet):
+**Distance**
+- The cloud layer curves down, so far clouds settle onto the horizon as one bank.
+- No ribbed cloud walls with stepped tops near the horizon.
+- Cirrus on fair days, now and then a field of cirrocumulus, hidden when the sky closes up.
+- Virga: soft dark streaks below distant storm cells. Near rain stays the game's (or MoodyRain's).
 
-| Weather, view | Vanilla | MoodyClouds | Extra |
+**Untouched**
+- Rain and ground cloud shadows follow the new cloud shapes.
+- No graphics option or setting is changed.
+
+## Performance
+
+Clouds on minus clouds off, per rendered frame, one spot near Trosky at 13 h (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental, game 1.5.6), measured with 1.1.3.
+
+|  | Vanilla | MoodyClouds | Extra |
 |---|---|---|---|
-| Cloudy, tree line and sky | +1.1 ms | +4.1 ms | **+3.1 ms** |
-| Cloudy, looking up | +1.2 ms | +3.2 ms | **+2.0 ms** |
+| Cloudy, tree line and sky | 1.3 ms | 6.3 ms | **+4.9 ms** |
+| Cloudy, looking up | 1.2 ms | 4.9 ms | **+3.7 ms** |
+| Storm, tree line and sky | 1.3 ms | 5.1 ms | **+3.8 ms** |
+| Storm, looking up | 1.2 ms | 3.4 ms | **+2.2 ms** |
 
-Storms cost the most: looking up into a storm deck, MoodyClouds costs about +4.4 ms over vanilla. That is about three times the extra cost of 1.0.0 (+1.0 / +0.6 ms in the two cloudy views): the structured undersides, storm-style cells and clean edges of 1.1 are what the extra time buys. The numbers are per **rendered** frame and move by up to about 1.5 ms between game launches; a weaker GPU needs more milliseconds. They were measured with Volumetric Effects on **Experimental**, where the game renders clouds at a higher resolution. Lower settings render the clouds at a lower resolution: cheaper, but the fine detail of near clouds shows less.
+The torn storm clouds of 1.2.0 came out up to 0.6 ms higher in a test build, also in views without them, so most of that is the difference between two game launches (up to about 1.5 ms). The other changes of 1.2.0 are not measured. Older versions of this page showed lower numbers from another state of the game; they do not compare with this table.
 
-**Developed and tested on**
-| | |
+## The Moody family
+
+Made to be played together, each one works on its own.
+
+| Mod | |
 |---|---|
-| GPU | NVIDIA GeForce RTX 5070 Ti |
-| Resolution | 2560 × 1440, DLSS upscaling |
-| Game | KCD2 1.5.6, Volumetric Effects on Experimental |
+| [**MoodyRain**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064) ([source](https://github.com/BaCheetah/MoodyRain)) | rain made of single drops, from fine drizzle to a downpour |
+| [**MoodyWeather**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108) ([source](https://github.com/BaCheetah/MoodyWeather)) | weather that builds up, breaks and clears instead of rolling dice |
 
----
-
-## Recommended Mod Combos
-
-| Mod | Why | Notes |
-|---|---|---|
-| **[MoodyWeather](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108)** ([source](https://github.com/BaCheetah/MoodyWeather), sister mod) | Believable weather changes; MoodyClouds is tuned on the game's weather profiles that MoodyWeather plays | Regular `Mods\` folder mod, no conflict. |
-| **[MoodyRain](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064)** ([source](https://github.com/BaCheetah/MoodyRain), sister mod) | Procedural rain drops under the storm clouds | Changes the rain shader only, no conflict. |
-
-**Not compatible**: **Bohemian Skies – Volumetric Clouds** and any other mod that replaces `Clouds.cfx`. Only one of them can win.
-
----
-
-## Source Code & How to Build Yourself
+## Build it yourself
 
 This repository contains **only MoodyClouds' own code**. Warhorse's shader source is never stored here: the shader change ships as [`src/shader/Clouds.patch.json`](src/shader/Clouds.patch.json), which references the original lines only by position (pinned by the SHA-256 of the vanilla file) and contains just the new lines. The build reads the original file from *your* game installation. The cloud noise texture is generated by [`tools/make_noise.py`](tools/make_noise.py) and keeps the game's original noise in its alpha channel (read from your `Engine.pak` at build time).
 

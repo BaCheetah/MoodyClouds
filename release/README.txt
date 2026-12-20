@@ -1,42 +1,48 @@
-MoodyClouds - volumetric clouds that read as real weather, for Kingdom Come: Deliverance II
-Nexus:  https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106
-Source: https://github.com/BaCheetah/MoodyClouds
+MoodyClouds
+===========
+Vanilla has clouds. This has weather hanging over your head.
 
-Best together with its sister mods MoodyWeather (weather changes) and MoodyRain (rain drops):
-MoodyWeather: https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108
-MoodyRain:    https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064
 
 INSTALL
-  1. Extract this zip into your KCD2 game folder (the folder that contains Bin, Data and Engine),
-     e.g. ...\steamapps\common\KingdomComeDeliverance2
-     -> everything lands in the Engine folder: MoodyClouds.pak, plus MoodyClouds_README.txt and
-        MoodyClouds_CHANGELOG.md next to it. Nothing is added to the game folder itself.
-  2. Open Data\pak.cfg with Notepad. Directly below the line
-         engine\shadersbin.pak
-     add this new line and save:
+-------
+  1. Extract the zip into your game folder, the one that contains Bin, Data and Engine.
+     Everything lands in Engine.
+  2. Open Data\pak.cfg in Notepad. Directly below the line engine\shadersbin.pak add this
+     line and save. Using Bohemian Skies? Remove its line here.
+
          engine\MoodyClouds.pak
-  3. If you use Bohemian Skies: remove its line from Data\pak.cfg. Both replace the cloud shader,
-     only one of them can run.
-  4. Start the game.
+
+  3. Start the game.
+  Clouds look like before? Then the line in pak.cfg is missing or sits above
+  engine\shadersbin.pak.
+
+GOOD TO KNOW
+------------
+  - This is the expensive one. On a cloudy day it adds about 4.9 ms per frame over vanilla
+    (RTX 5070 Ti, 2560x1440, DLSS upscaling, Volumetric Effects on Experimental). If your
+    graphics card is the limit, 60 fps become about 46. A weaker card pays more.
+  - Too slow? A lower Volumetric Effects setting makes the clouds cheaper, with less fine
+    detail up close.
+  - Manual install, about two minutes. It replaces an engine file, so Vortex and the in-game
+    mod list cannot load it. You copy one file and add one line.
+  - One cloud shader at a time. Does not work together with Bohemian Skies or any other mod
+    that replaces Clouds.cfx or noise3d.dds.
+  - Works with every regular Mods folder mod.
 
 UNINSTALL
-  Remove the line "engine\MoodyClouds.pak" from Data\pak.cfg and delete Engine\MoodyClouds.pak
-  (and Engine\MoodyClouds_README.txt / Engine\MoodyClouds_CHANGELOG.md).
+---------
+  Remove the line engine\MoodyClouds.pak from Data\pak.cfg and delete Engine\MoodyClouds.pak
+  and the two Engine\MoodyClouds_ text files. Vanilla clouds are back on the next start.
 
-AFTER A GAME UPDATE
-  Steam may restore Data\pak.cfg - just add the line again.
-  If a game patch changes the cloud shader, wait for a MoodyClouds update (uninstalling always restores vanilla).
+UPDATE
+------
+  - Updating: extract the new zip over the old one, the pak.cfg line stays.
+  - After a game update: Steam may restore pak.cfg, just add the line again. If a patch
+    changes the cloud shader, wait for an update of MoodyClouds.
 
-PERFORMANCE
-  MoodyClouds costs more GPU time than vanilla clouds: about +3 ms per frame on a cloudy day
-  looking at the tree line and sky, +2 ms looking up, and up to about +4.4 ms looking up into a
-  storm (measured with 1.1.1, per rendered frame; RTX 5070 Ti, 2560x1440, Volumetric Effects on
-  Experimental). Lower Volumetric Effects settings render the clouds at a lower resolution:
-  cheaper, with less fine detail on near clouds.
-
-NOTES
-  - Not a Mods\ folder mod: it overrides engine files, so Vortex / the in-game mod list cannot load it.
-    Install manually as described above.
-  - The line must come after engine\shadersbin.pak, otherwise the vanilla shader wins.
-  - Do not combine with other mods that replace Clouds.cfx or EngineAssets\Textures\noise3d.dds
-    (e.g. Bohemian Skies).
+LINKS
+-----
+  MoodyClouds   https://www.nexusmods.com/kingdomcomedeliverance2/mods/4106
+  Source        https://github.com/BaCheetah/MoodyClouds
+  MoodyRain     https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064
+  MoodyWeather  https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108

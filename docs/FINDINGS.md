@@ -914,6 +914,7 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   the temporal reprojection rejecting edge texels). Crops: MoodyBot `reports/night12/halo_u0_s5.png`.
 
 ## 35. The fan by day: same pattern in the volumetric cumulus, origin still open (2026-12-13, two user screenshots in normal play, installed build not checked; offline measurements, no game run)
+- **Cause found 2026-12-19: the base relief repeats every 2.5 km, see section 39.**
 - User (two daytime shots, broken cumulus, ~15-30 deg up): the same fan as the night shots of §29 / §33, now in big,
   low cumulus: rows and streaks of the field run together towards one point on the horizon. So it is not the
   cirrocumulus (9 km, off-rows since 1.1.2) and not a night-only effect.
@@ -1127,6 +1128,62 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
 - Fix: `MC_LEAD_HAZE` 0: no air haze on rays where only the lead runs; the shafts and the scud themselves still draw.
   Checked before / after at 4 spots, 5 pictures (13 h storm): edge gone, landscape clear, sky as before. Not checked:
   other hours, motion, cost.
+- Correction to that check: its camera script passed radians where the game takes degrees, so all pictures were level views along
+  yaw ~0-3 deg (two of the five nearly the same one). Before / after still hold; looking down or along other headings is unchecked.
 - 1.1.3 starts the lead at 2.5 km on all rays, so this horizon line should not show there; landscape beyond 2.5 km should
   get the extra haze too (from the code, not checked in game).
 - Installed for play: `2326b995` (`notes/edge_2026-12-19/dusk3.pak` = `dusk2` + this fix).
+
+## 39. The fan is the base relief repeating every 2.5 km along the world axes (2026-12-19, user snap `231208_285` with four hand-drawn lines, day 92 04:23, `foggy_drizzly_B`, build `2326b995`; fix `f8eaac89` in `work/` only)
+- The snap's json holds camera direction, pitch and FOV, which section 35 lacked: pitch 25.2 deg, yaw 49.1 deg, FOV 63.1 deg.
+- **The user's lines meet at world yaw 45.0 deg** (best common point on the horizon; free least-squares point 44.5 deg, 4.6 deg
+  below it; single lines 37-50 deg). That is the diagonal of a grid along the world axes.
+- **Not the wind**: it blows along yaw ~172 deg, so its vanishing points are at ~172 and ~-8 deg, the latter ~57 deg right of
+  the view direction and outside the picture. The reprojection suspect of section 35 is out for this shot.
+- Sky rectified to the cloud layer (curvature as `MC_CURVE` 40: radius 159 km), local contrast normalised, autocorrelation
+  against a square grid of free angle and spacing: best angle 0 deg to the world axes. With free curvature the mean
+  correlation peaks at 0.367 for a layer 3.34 km up with a period of 2.37 km; at the profile's height (4.0 km, ~3.9 km above
+  the camera) 0.36 with ~2.7 km. The relief tile (2.5 km) lies between the two.
+- **Which noise**: the rectified sky folded to one tile, against slices of `noise3d.dds` (R / G / B, 16 depths each, offset
+  free): best is G at z 0.375, r 0.68, i.e. the slice `MC_RELIEF_TILE` reads (G, z 0.37: r 0.675). Next best other slice
+  |r| 0.52; the relief slice transposed / mirrored / rotated |r| <= 0.43.
+- **Cause**: the relief (section 24, since 1.1.0) is a fixed 2D slice, `float3(pc.xy / 2500, 0.37)`, so the same 2.5 km picture
+  repeats along x and y; its fine octave (2.8x) repeats every 0.89 km on the same axes. Rows of equal bulges run along 0, 45
+  and 90 deg and meet on the horizon.
+- Why it comes and goes (from the profile data and the code, not tested in game): `reliefH = min(500 m / thickness, 0.5)`. In a thin
+  layer the relief carves up to half of it and its shading covers the rest, so the relief draws the cloud:
+  `foggy_drizzly_B` is 100 m thick at 4.4 h. `semicloudy_clear` (2 of the 3 states in the night-13 sweep without a fan) is
+  2000 m. It also needs a view near a grid direction. ~~`summer_overcast` (600 m, section 33) too~~: no 2.5 km repeat there, see below.
+- Fix candidates, offline on the noise volume (40 x 40 km, weights 0.65 / 0.35; correlation of the field with itself):
+
+  | relief lookup | 2.5 km along the axes | diagonal | highest below 20 km |
+  |---|---|---|---|
+  | now | 0.73 / 0.75 | 0.67 / 0.72 | 1.00 |
+  | oblique slice (z rises with x, y) | - | - | 0.77-0.80 |
+  | octaves rotated 17 / 52 deg | - | - | 0.96 |
+  | z + 1 x cloud mask | 0.32 / 0.31 | 0.26 / 0.31 | 0.35 |
+  | z + 2 x cloud mask, rotated 17 / 52 deg, oblique 0.31 / 0.19 | -0.01 / 0.03 | -0.01 / 0.01 | 0.19 |
+
+  (Oblique and rotated rows: highest repeat in the whole 40 km field.) The last one needs no extra lookup: the 30 km mask is
+  already read for the coverage. Contrast (sd 0.140 -> 0.147) and mean gradient (0.062 -> 0.068) stay close, so the bulges
+  should keep their look. Adopted for the build below.
+- **Fix built** (2026-12-19, `work/Clouds.cfx`, `f8eaac89`): `MC_RELIEF_BREAK` 2.0 = the last row of the table, 0 = the old fixed
+  slice. Same number of texture lookups; cost not measured. Not in the patch, not in the changelog.
+- **Checked in game, old `2326b995` against new** (one launch per pak, the place of the user's snap, director off, level view along
+  yaw 1 deg; mean correlation at the axis grid, layer 4 km up, spacing 2.2-3.3 km; same grid turned 10-80 deg as control):
+
+  | state | old | new | turned grids, highest old / new |
+  |---|---|---|---|
+  | `foggy_drizzly_B` 4.4 h (100 m thick) | 0.102 at 2.48 km | 0.013 | 0.058 / 0.035 |
+  | `foggy_drizzly_B` 7 h | 0.023 | 0.019 | 0.013 / 0.015 |
+  | `summer_overcast` 7 h | 0.131 at 3.2 km | 0.129 | 0.040 / 0.043 |
+
+  The grid is gone in the state of the user's shot. It is weaker there than in the snap (0.36) because the level view shows
+  only the far sky. The other two states have no 2.5 km repeat in the old build either, so they say nothing about the fix.
+- Open: `summer_overcast` repeats at ~6.4 km (0.25) and half of that in **both** builds; turned grids reach 0.21, so this is weak
+  evidence. Suspect, not tested: the billow noise (`MC_SHAPE_TILE` 6.9 km). The night pattern of section 33 may be this one.
+- Run: MoodyBot `notes/fan39/`; state before: `notes/relief_repeat_2026-12-19/before/`.
+- **Adopted into the patch as 1.2.0 (2026-12-20)**: the values of `f8eaac89` (scud of `sc9`, dusk end, `MC_LEAD_HAZE` 0, `MC_RELIEF_BREAK` 2),
+  installed for play since 2026-12-19 23:24. Check: all 10 cached variants of the 7 `clouds@*` shaders of the play install are
+  DXIL-identical to the release build. The other §36 switches are in the patch at their off values. Cost of dusk, lead haze and
+  relief break not measured; scud see §36 (`sc7`).
