@@ -13,17 +13,19 @@ Towering cumulus · Burning sunsets · Brooding storms · High cirrus · Distant
 
 MoodyClouds rebuilds how the game shapes and lights its volumetric clouds. Weather, wind and cloud placement stay the game's own.
 
+<sub>Pictures marked HDR glow on an HDR display in Chrome or Edge and look normal everywhere else.</sub>
+
 ### Sunsets that burn
 Thin edges light up towards the sun, light sinks deep into the cloud bodies, and the evening turns them orange and pink. When the town below gets dark, the glow fades with it.
 
 <p align="center"><img src="docs/img/clouds_sunset.jpg" alt="Sunsets that burn"></p>
-<p align="center"><sub>Same place, same time. Trosky.</sub></p>
+<p align="center"><sub>Same place, same time. Trosky. HDR.</sub></p>
 
 ### Storms that press down
 Vanilla storms are one flat grey lid. Here **torn dark fragments drift below the deck**, the underside has structure, and lightning flashes light up the whole ceiling. **New in 1.2.0.**
 
 <p align="center"><img src="docs/img/clouds_storm.jpg" alt="Storms that press down"></p>
-<p align="center"><sub>Same place, same storm. Sedlec. Brightened for the page.</sub></p>
+<p align="center"><sub>Same place, same storm. Sedlec. Brightened for the page. HDR.</sub></p>
 
 ### Clouds with a body
 Billows, cauliflower heads, flat bases and clean edges instead of soft blobs. Storms grow into tall towers that spread into an anvil.
