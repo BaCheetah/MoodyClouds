@@ -119,6 +119,7 @@ Made to be played together, each one works on its own.
 |---|---|
 | [**MoodyRain**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064) ([source](https://github.com/BaCheetah/MoodyRain)) | rain made of single drops, from fine drizzle to a downpour |
 | [**MoodyWeather**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108) ([source](https://github.com/BaCheetah/MoodyWeather)) | weather that builds up, breaks and clears instead of rolling dice |
+| [**MoodyLUT**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4188) ([source](https://github.com/BaCheetah/MoodyLUT)) | calm colours and deep nights, only for HDR and made for OLED |
 
 ## Build it yourself
 
