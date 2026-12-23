@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Same Clouds, Less GPU Time**: the clouds cost 1.0 to 1.9 ms less per frame, 23 to 31 % of their total (RTX 5070 Ti, 2560x1440). On a cloudy day they now take 4.7 ms instead of 6.7 ms. The search for the exact cloud edge stays, only the lighting of the thin piece in front of it is simpler. In blind picture comparisons nobody could tell it from 1.2.0.
+
 ## 1.2.0
 - **Torn Clouds Below the Storm**: ragged dark fragments drift below the base of storm decks, faster than the deck itself, so a storm hangs low and heavy instead of reading as one flat grey sheet. In low sun they catch the light.
 - **The Sunset Ends Earlier**: the clouds kept glowing red until about 22 h over a town that was already dark. Now the red fades into cool dusk light from about 21 h on, earlier under overcast and storm skies, later on clear evenings. The sunset itself, dawn and moonlight stay as they were.

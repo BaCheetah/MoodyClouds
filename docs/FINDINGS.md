@@ -1293,3 +1293,41 @@ build = 1.2.0 (`f8eaac89`), `r_VolumetricClouds` 1, Kuttenberg pool save; contac
 - User decisions 2026-12-22: the in-game check moves to the night (MoodyBot `reports/night15/BRIEF_inside.md`, block C);
   after it the test paks may go up as one optional file; a Lite version may become a real file once it is ready.
   Zip for the reporter: `dist/MoodyClouds-1.2.0-AMD-test.zip`, folders Test A to Test C as above and Test D = Lite (§41).
+
+## 44. The four AMD test paks in game, test A and Lite against 1.2.0 (2026-12-23 11:00-11:59, MoodyBot night 15 block C, RTX 5070 Ti, `r_VolumetricClouds` 1, MoodyLUT on)
+- All five paks (1.2.0 `2786efde`, A `7dc1ba4f`, B `98423dd8`, C `475f41f2`, D = Lite `337c2075`) load, draw clouds in every view and
+  log no shader error: fit to hand out. Whether the dots go away only the reporter's card can tell.
+- **Test A (`MC_EDGE_REFINE` 2) cannot be told from 1.2.0.** 17 still views (cumulus, silver, storm tower, grey decks looking up and
+  towards the horizon, overcast, showers) and 4 clip frames, three builds per row shuffled, judged before the key was opened: A was
+  never the odd one out, also not on the grey undersides that looked "slightly flatter" in night 13 (§36). Median nits within 5 %,
+  p99 within 3 %, tile structure within 8 % in every view. So A can become 1.2.1 for
+  everybody: 45 KB instead of 66 KB of shader code, and the user's eyes on the sheets are the last check.
+- **Lite is recognisable side by side**: picked as the odd one in 22 of 23 cloud rows (one undecided). Harder, cut-out edges, patchier dark undersides
+  with visible lumps, warm gaps in the storm deck; brighter by up to 10 % (median, one view). Without the comparison it still reads
+  as a good sky; it needs an honest line on the page ("simpler clouds"), not "looks the same".
+- B and C differ from 1.2.0 in one view only (cumulus at yaw 180: structure 0.042 against 0.087), the effect of `MC_SCUD` 0.
+- Black dots: none here in any of the five (speck count on the cumulus clip, 8 frames each: median 0, at most 7 px per frame, tree tops at
+  the horizon as in §42), as expected on this card.
+
+## 45. Cost of 1.2.0, test A and Lite (2026-12-23 12:18-13:15, MoodyBot night 15 block D, user's go)
+`clouds_cost.py --runs 1`, refocused state, Trosky `t_castle_glade`, 13 h, RTX 5070 Ti, 2560x1440; ms per frame, clouds on minus off:
+
+| build | cloudy mixed | cloudy sky | storm mixed | storm sky |
+|---|---|---|---|---|
+| vanilla | 1.21 | 1.19 | 1.08 | 1.15 |
+| 1.2.0 | 6.66 | 4.53 | 5.44 | 3.65 |
+| test A | 4.72 | 3.48 | 3.74 | 2.64 |
+| Lite | 1.80 | 2.03 | 1.94 | 2.02 |
+
+- **Test A saves 1.0-1.9 ms (23-31 % of the cloud pass)** for a picture that could not be told from 1.2.0 (§44): on this PC the cloudy mixed view
+  goes from 16.7 to 14.7 ms per frame. With that it is the better default for everybody, whatever the reporter's card says.
+- **Lite costs 0.6-0.9 ms more than the vanilla clouds**, a tenth to a third of the extra cost of 1.2.0.
+- 1.2.0 costs about as much as 1.1.3 did in night 13 (6.25 / 4.94 / 5.08 / 3.38).
+
+## 46. The user's look at test A (2026-12-23, blind picture, four sky views, phone)
+- "I find it hard to see any difference. B could be a little sharper, but I think I am imagining that." B was test A in three of the four rows. So test A
+  passes: candidate for 1.2.1, to be built and released on the user's word.
+
+## 47. 1.2.1 candidate built (2026-12-23 19:03)
+- `MC_EDGE_REFINE` 2 is the default in the patch now. The built shader source is byte-identical to test A of §44-46, the compiled cache differs in 9 stamp bytes. Pak `f664f859`,
+  installed for the user's play test; released only after it.

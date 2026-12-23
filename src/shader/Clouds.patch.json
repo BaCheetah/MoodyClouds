@@ -84,7 +84,7 @@
     "// the coarse step missed, is added. Clouds start where they really start: sharper, steadier silhouettes. 0 = off",
     "// MoodyClouds (night 13): 2 = cheap refinement: the bisection stays, the missed cloud is added to this sample's step",
     "// and lit with its light (no extra density lookup and light march for the missed piece)",
-    "#define MC_EDGE_REFINE        1",
+    "#define MC_EDGE_REFINE        2",
     "#define MC_EDGE_REFINE_STEPS  4",
     "// MoodyClouds: fine detail octave near the camera (costs one noise lookup): share of the detail erosion it takes,",
     "// and the view distances in metres over which it fades out (crisper near edges and cauliflower)",
