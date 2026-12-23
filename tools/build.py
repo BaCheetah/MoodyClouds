@@ -33,7 +33,17 @@ MOD = shader.ShaderMod(ROOT, 'MoodyClouds', 'MC',
                        cfxb='Shaders/Cache/D3D12/clouds.cfxb',
                        patch='src/shader/Clouds.patch.json',
                        user_cache='clouds@*',
-                       package_extra=write_textures)
+                       package_extra=write_textures,
+                       # for slow cards (FINDINGS sections 36 and 41): cheap edge refinement, fewer and simpler light samples,
+                       # no fine detail, no virga; the storm scud stays
+                       variants={'Lite': {
+                           'MC_EDGE_REFINE': '2', 'MC_EDGE_REFINE_STEPS': '3',
+                           'MC_LIGHT_STEPS': '3.0', 'MC_LIGHT_STEPS_LOW': '1.0', 'MC_LIGHT_DETAIL': '0.0', 'MC_SKY_EST': '0.0',
+                           'MC_SHADOWGEN_DETAIL': '0.0', 'MC_SHADOW_RIM': '0.12',
+                           'MC_DETAIL_FINE': '0.0', 'MC_DETAIL_FAR0': '4000.0', 'MC_DETAIL_FAR1': '12000.0',
+                           'MC_RELIEF_FINE': '0.0', 'MC_VIRGA': '0.0', 'MC_ALTO_FRAY': '0.0',
+                           'MC_OPT_REUSE_DENSITY': '1', 'MC_OPT_TURB_SKIP': '1', 'MC_OPT_SUN_SAT': '1',
+                           'MC_OPT_SHADOWGEN_DEDUP': '1', 'MC_OPT_EXP_OCT': '1'}})
 
 # names the other tools (build_dev.py, pakcfg.py) use
 CFX, CFXB, PKG, DIST, WORK, PAK_NAME = MOD.cfx, MOD.cfxb, MOD.pkg, MOD.dist, MOD.work, MOD.pak_name

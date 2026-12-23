@@ -37,6 +37,10 @@ UNINSTALL
 UPDATE
 ------
   - Updating: extract the new zip over the old one, the pak.cfg line stays.
+  - Still the old look after an update? Clear the shader cache: close the game and delete
+    the folder Saved Games\kingdomcome2\shaders\cache in your Windows user folder; the game
+    builds it again (the first minutes can stutter). On AMD also reset the driver's cache:
+    AMD Software, Settings, Graphics, Advanced, Reset Shader Cache.
   - After a game update: Steam may restore pak.cfg, just add the line again. If a patch
     changes the cloud shader, wait for an update of MoodyClouds.
 

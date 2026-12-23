@@ -1187,3 +1187,109 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   installed for play since 2026-12-19 23:24. Check: all 10 cached variants of the 7 `clouds@*` shaders of the play install are
   DXIL-identical to the release build. The other §36 switches are in the patch at their off values. Cost of dusk, lead haze and
   relief break not measured; scud see §36 (`sc7`).
+
+## 40. The 1.2.0 storm sky in motion: dawn, dusk, night and the director's storm blend (2026-12-21 06:00-06:05, MoodyBot night 14 X1)
+OBS PQ clips at `k_fields_sky` (static, pitch 6, time ratio 200, 15 s) and `k_ratbor` (pan, ratio 600, 20 s), installed
+build = 1.2.0 (`f8eaac89`), `r_VolumetricClouds` 1, Kuttenberg pool save; contact sheets in MoodyBot `notes/night14/storm/`.
+- **Dawn 05:18, `foggy_storm_no_rain`**: low sun lights the torn base from below (pink-orange gaps under a grey deck),
+  the scud drifts visibly; reads as a heavy dawn sky, warmer than the midday storm. No jumps, no bands.
+- **Director storm blend at dusk** (`semicloudy_clear` 18:30, `mw_set foggy_storm 1` after 1 s): fair cumulus to a
+  dark low deck in ~10 s of the clip, ending near black with a thin red horizon band. The sky turns in one smooth
+  move; the scud shows from about the half of the blend.
+- **Dusk 19:48**: purple-grey deck with the sunset band under it, the torn base lit violet; no early glow past 21 h (§37).
+- **Night 22:36**: near black in the SDR sheet; to be judged on the PQ clip (night rule), nothing stands out.
+- The first second of each clip is the player view before the free camera (cut it).
+
+## 41. Lite on 1.2.0 (2026-12-21, MoodyBot night 14 X9, dev pak `4fcb0c52`, nothing measured for cost)
+- 1.2.0 + the night-13 Lite list (§36). Tour stills against the installed 1.2.0 (`f8eaac89`), blind (Fable): cumulus by
+  day "small" difference within the weather of the take; storm cells "small", the full build a little richer (warm rim
+  light on the tree line, darker cloud bases). Test pak in MoodyBot `notes/night14/lite/`.
+- Release-style build since 2026-12-22: variant `Lite` in `tools/build.py` (`dist/MoodyClouds-1.2.0-Lite.zip`, pak `337c2075`), shader
+  code and values equal to `4fcb0c52`. DXIL with fog + volumetric fog 37380 bytes, 113 branches (1.2.0: 65964 / 244), the
+  smallest cloud shader we have, so also a candidate against the black dots (§43). Open before a release: cost on 1.2.0,
+  look in motion and in more scenes than the four tour stills, page text.
+
+## 42. Nexus report "small flickering square black dots in the clouds" (1.2.0, "not before 1.1.3"): not reproduced (2026-12-21, MoodyBot night 14 N)
+- Code: everything 1.1.3 added to the density (detail taper, near calm, fragment / puff gates, edge floor, clean edges)
+  is clamped and guarded against a division by zero; the new upscale weights (`MC_UPSCALE_EDGE` / `_SKY`) are 0 =
+  off in every release. No NaN source found in the diff 1.1.2 -> 1.1.3.
+- Footage: a speck detector (MoodyBot `notes/night14/dots.py`: pixels below 40 % of their 9x9 median in the sky above
+  the first dark silhouette, blobs up to 16 px, sampled every 0.5-1 s) on today's 1.2.0 showcase clips and the night-12
+  clips (pre-release 1.1.3 code): 0-6 speck px per frame, the same in both; what it marks are tree tops at the horizon.
+- In game, `k_fields_sky`, `r_VolumetricClouds` 1 / 2 / 3 (set back to 1 after; on this machine 3 is the private
+  full-res patch), fair cumulus at 11 h and a second take at 15 h (the storm deck did not take: fair clouds again):
+  0 / 0-2 / 2-13 px (cumulus), 0 / 0-4 / 9-25 px; at 3 the marks are horizon edges and one dark object that stays
+  4.5 s and drifts smoothly with the pan (a bird or similar), no flicker in place. RTX 5070 Ti, HDR on, no upscaler
+  or frame generation.
+- Needed from the reporter: GPU and driver, cloud quality setting, upscaler (DLSS / FSR / XeSS) and frame
+  generation, HDR on or off, other sky or shader mods (ReShade, BohemianSkies), the time of day / weather, and a
+  screenshot or a short clip.
+
+## 43. The black dots: reporter's setup and screenshots; ERVWHDO forces three cloud cvars (2026-12-21, Nexus reply to §42; nothing run in game)
+- Reporter's setup: AMD Radeon RX 9070 XT (RDNA 4), driver 32.0.32031.5009, FSR on, HDR off, ERVWHDO v3.0 and
+  MoodyWeather installed (reporter: "had no impact", unclear whether tested without them), daylight near Troskowitz,
+  "they show always, some pixels are flickering". Cloud quality: not found in the menu, not given.
+- Two 1920x1080 screenshots: black, slightly wider than tall dots (~15x8 px), on a **regular screen grid with a 48 px
+  period in x and y** (rows at y = 50, 98, 146, ...), present only where the cloud layer is, nearly one per grid cell
+  inside dense cloud, sometimes merged into short dashes along a row. In the landscape shot the bottom rows lie over
+  the tree line where clouds are behind the trees: the dots survive the depth-aware upscale / compose.
+- A screen-fixed grid points at a per-tile effect in a screen-space pass (one pixel per thread group or per block of the
+  temporal / checkerboard pattern, a cloud texel that turns NaN or negative and stays black through the upscale), not at
+  the world-space density or the shadow volume.
+- ERVWHDO 3.0.6 (`Scripts/mods/ervwhdo.lua`, read locally from the user's backup, nothing taken) runs on every load:
+  `r_VolumetricCloudsRaymarchStepNum 256`, `r_VolumetricCloudsShadowResolution 256`,
+  `r_VolumetricCloudsStereoReprojection 0` (it restores the old values from its own menu). It also switches `e_SkyType`
+  and many `e_svoTI_*` values. None of these settings was tested with 1.2.0 on the dev PC (here 96 / 64, §42 ran with
+  those).
+- Open suspects, in order: (1) the ERVWHDO cvars (testable here, no AMD needed), (2) AMD / RDNA 4 behaviour (real fp16
+  for `min16float`, NaN handling of min / max / rcp differ from NVIDIA), (3) FSR's render resolution and jitter.
+- Next: set the three cvars in game on 1.2.0 (fair cumulus, standing still) and look for the grid; ask the reporter
+  for his resolution and FSR mode and to try `r_VolumetricCloudsShadowResolution 64` /
+  `r_VolumetricCloudsRaymarchStepNum 96` in the console.
+- Tested (2026-12-21 evening, the user in his running game, installed build `f8eaac89`, RTX 5070 Ti, upscaler not noted): the
+  three ERVWHDO cvars typed into the console (256 / 256 / 0) give **no dots**, only a large fps drop. Suspect (1) is out
+  on NVIDIA; left: AMD / RDNA 4 behaviour and FSR. The reporter's 1.1.3 had no dots on the same machine, so the cause
+  is in the 1.1.3 -> 1.2.0 diff.
+- Shader diff 1.1.3 -> 1.2.0 read (both built from the tagged patches on today's vanilla, 337 new lines): what runs in
+  fair weather is the relief break (`MC_RELIEF_BREAK` 2, rotated relief taps shifted by the coverage mask), the column
+  sample of the sky estimate (`MC_SKY_EST` 1) and the dusk light (`McDuskLight`, division guarded). Scud / virga /
+  storm terms are gated by the storm weight, the `MC_OPT_*` paths are compiled out. No new uninitialised local, no
+  unguarded division, log or pow, no `min16float` or group-shared data in the new code: nothing that explains a
+  per-tile pixel by reading alone.
+- Tested (same evening, the user in game, `f8eaac89`): FSR as upscaler on the RTX 5070 Ti gives **no dots** either.
+  Left: AMD / RDNA 4 (or its new driver). Waiting for the reporter: FSR off, and 1.1.3 again on his current driver.
+- Not tested here and a likely cheap fix: a stale shader cache after the update. The dev PC never runs an update with
+  an old cache (the build tools remove the `clouds@*` entries of `Saved Games\kingdomcome2\shaders\cache\d3d12\` on
+  every install), and the release README says nothing about the cache. First step for the reporter: delete that
+  `cache` folder and reset the AMD driver shader cache (Adrenalin: Graphics, Advanced, Reset Shader Cache).
+- **Reporter's tests (2026-12-22):** shader cache and driver cache cleared: dots stay. FSR off and other FSR modes: dots
+  stay. **1.1.3 on the same machine and driver: no dots.** 1920x1080, FSR 4.1 Quality. So cache, FSR and a new driver
+  are out; it takes the 1.2.0 shader and his AMD card together (one reporter so far).
+- **The dots are one row of the thread group** (both screenshots measured, black below 45 of 255): one cloud texel is 6
+  screen px (cloud image 320x180, a quarter of the 1280x720 render size), so 48 px is one 8x8 thread group of
+  `RenderCloudMonolithicCS`. In the first shot all 547 bad texels lie in row 0 of their group, columns 0-7:
+  177 219 29 25 24 26 20 27 (72 % in the first two). Second shot: the same row 0 (trees below the sky add stray dark
+  texels). Row 0 is most likely wave lanes 0-7. No cloud formula knows the position in the group.
+- DXIL (mod tools' dxcompiler, all three variants): no undefined value outside metadata and resource calls, no 16-bit
+  float maths, so our source reads nothing uninitialised. **Working hypothesis, not proven:** the AMD driver miscompiles
+  this very large shader (scalar registers saved into the lanes of a vector register would hit exactly the low lanes).
+- Correction to the diff reading above: the column sample of the sky estimate is not new, 1.1.3 has it too. And "gated
+  by the storm weight" does not clear the scud: its code is compiled in and changes the register allocation of every pixel.
+- Test paks built from the 1.2.0 patch (`notes/nexus_2026-12-22/build_tests.py`,
+  compiled clean, **not run in game**). Size with fog + volumetric fog; live = most SSA values alive at once, a rough
+  proxy for register pressure:
+
+  | build | change | DXIL bytes | branches | live |
+  |---|---|---|---|---|
+  | 1.1.3 (night-13 `old`) | | 65572 | 235 | 184 |
+  | 1.2.0 | | 65964 | 244 | 191 |
+  | TestA `7dc1ba4f` | `MC_EDGE_REFINE` 2 | 45460 | 150 | 177 |
+  | TestB `98423dd8` | `MC_SCUD` 0 | 62220 | 233 | 189 |
+  | TestC `475f41f2` | `MC_SCUD` 0, `MC_RELIEF_BREAK` 0, `MC_DUSK_END` 0, `MC_LEAD_HAZE` 1 | 60756 | 233 | ~188 |
+
+- Reading the answer: A clean = fix candidate (smallest shader; look cost in §36: grey undersides slightly flatter).
+  B clean = the scud code triggers it. B dots, C clean = relief break, dusk light or lead haze. All three with dots = the
+  restructured density / light code of 1.2.0 itself.
+- User decisions 2026-12-22: the in-game check moves to the night (MoodyBot `reports/night15/BRIEF_inside.md`, block C);
+  after it the test paks may go up as one optional file; a Lite version may become a real file once it is ready.
+  Zip for the reporter: `dist/MoodyClouds-1.2.0-AMD-test.zip`, folders Test A to Test C as above and Test D = Lite (§41).

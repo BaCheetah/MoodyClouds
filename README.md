@@ -74,6 +74,7 @@ Works with every regular `Mods` folder mod.
 
 - **Uninstall:** Remove the line `engine\MoodyClouds.pak` from `Data\pak.cfg` and delete `Engine\MoodyClouds.pak` and the two `Engine\MoodyClouds_*` text files. Vanilla clouds are back on the next start.
 - **Updating:** extract the new zip over the old one, the `pak.cfg` line stays.
+- **Still the old look after an update?** Clear the shader cache: close the game and delete the folder `Saved Games\kingdomcome2\shaders\cache` in your Windows user folder; the game builds it again (the first minutes can stutter). On AMD also reset the driver's cache: AMD Software, Settings, Graphics, Advanced, Reset Shader Cache.
 - **After a game update:** Steam may restore `pak.cfg`, just add the line again. If a patch changes the cloud shader, wait for an update of MoodyClouds.
 
 </details>
@@ -133,7 +134,7 @@ Made to be played together, each one works on its own.
 |---|---|
 | [**MoodyRain**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4064) ([source](https://github.com/BaCheetah/MoodyRain)) | rain made of single drops, from fine drizzle to a downpour |
 | [**MoodyWeather**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4108) ([source](https://github.com/BaCheetah/MoodyWeather)) | weather that builds up, breaks and clears instead of rolling dice |
-| [**MoodyLUT**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4188) ([source](https://github.com/BaCheetah/MoodyLUT)) | calm colours and deep nights, only for HDR and made for OLED |
+| [**MoodyLUT**](https://www.nexusmods.com/kingdomcomedeliverance2/mods/4188) ([source](https://github.com/BaCheetah/MoodyLUT)) | calm colours and deep nights, made for HDR OLED, the colours on SDR too |
 
 ## Build it yourself
 
