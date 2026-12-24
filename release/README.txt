@@ -18,11 +18,12 @@ INSTALL
 
 GOOD TO KNOW
 ------------
-  - This is the expensive one. On a cloudy day it adds about 4.9 ms per frame over vanilla
+  - This is the expensive one. On a cloudy day it adds about 3.5 ms per frame over vanilla
     (RTX 5070 Ti, 2560x1440, DLSS upscaling, Volumetric Effects on Experimental). If your
-    graphics card is the limit, 60 fps become about 46. A weaker card pays more.
-  - Too slow? A lower Volumetric Effects setting makes the clouds cheaper, with less fine
-    detail up close.
+    graphics card is the limit, 60 fps become about 50. A weaker card pays more.
+  - Too slow or too soft? Volumetric Effects decides how sharp the game draws its clouds: at
+    half resolution on Experimental, at a quarter on every lower setting. Lower is cheaper,
+    but softer.
   - Manual install, about two minutes. It replaces an engine file, so Vortex and the in-game
     mod list cannot load it. You copy one file and add one line.
   - One cloud shader at a time. Does not work together with Bohemian Skies or any other mod

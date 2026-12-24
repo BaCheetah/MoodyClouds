@@ -1331,3 +1331,19 @@ build = 1.2.0 (`f8eaac89`), `r_VolumetricClouds` 1, Kuttenberg pool save; contac
 ## 47. 1.2.1 candidate built (2026-12-23 19:03)
 - `MC_EDGE_REFINE` 2 is the default in the patch now. The built shader source is byte-identical to test A of §44-46, the compiled cache differs in 9 stamp bytes. Pak `f664f859`,
   installed for the user's play test; released only after it.
+
+## 48. "Blurrier than heck": most players see the clouds at a quarter of the resolution (2026-12-24, Nexus comment, read only)
+- `sys_spec_VolumetricEffects.cfg` (menu "volumetric effects"): levels 1-4 set `r_VolumetricClouds` 2 (cloud image 1/4), **only level 5 (Experimental)
+  sets 1 (1/2)**. The dev machine runs level 5, so every look here was tuned at 1/2. Nothing the game offers is sharper (section 7).
+- Fits the reports: the AMD reporter's cloud image was 320x180 at 1280x720 render size = 1/4 (section 43).
+- Advice for players: volumetric effects on Experimental, or `r_VolumetricClouds = 1` in `user.cfg` (only the clouds; holds until the effects level is
+  changed in the menu, MoodyWeather FINDINGS 13b). It costs frame time: 0.57 ms at 1440p on an RTX 5070 Ti with an early build (MoodyBot FINDINGS
+  11), not measured with 1.2.0. Open: how the look holds up at 1/4, which has never been a tuning view:
+  planned for night 18 (MoodyBot `reports/night18/BRIEF_light_scouting.md`, block Q).
+
+## 49. Release 1.2.1 (2026-12-25)
+- The candidate of §47, released on the user's word. Release build pak `111c9415`: `Clouds.cfx` and `noise3d.dds` byte-identical to the candidate `f664f859`, the
+  compiled cache differs in 9 stamp bytes. Only the main file; Lite is measured (§45) but has no page text yet.
+- The page now shows the costs of §45 (shader of 1.2.1) instead of those of 1.1.3: +3.5 ms over vanilla on a cloudy day instead of +4.9 ms. New line on the cloud
+  resolution of the *Volumetric Effects* levels (§48).
+- Not known: whether 1.2.1 removes the black dots of §43. It is the shader of test A there; only the reporter's card can tell.

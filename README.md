@@ -50,8 +50,8 @@ Cirrus fibres and small high cloudlets far above, **dark rain shafts below dista
 ## Before you download
 
 > [!WARNING]
-> - **This is the expensive one.** On a cloudy day it adds about **4.9 ms per frame** over vanilla (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental). If your graphics card is the limit, 60 fps become about 46. A weaker card pays more.
-> - **Too slow?** A lower *Volumetric Effects* setting makes the clouds cheaper, with less fine detail up close.
+> - **This is the expensive one.** On a cloudy day it adds about **3.5 ms per frame** over vanilla (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental). If your graphics card is the limit, 60 fps become about 50. A weaker card pays more.
+> - **Too slow or too soft?** *Volumetric Effects* decides how sharp the game draws its clouds: at half resolution on Experimental, at a quarter on every lower setting. Lower is cheaper, but softer.
 > - **Manual install, about two minutes.** It replaces an engine file, so Vortex and the in-game mod list cannot load it. You copy one file and add one line.
 > - **One cloud shader at a time.** Does not work together with *Bohemian Skies* or any other mod that replaces `Clouds.cfx` or `noise3d.dds`.
 
@@ -115,16 +115,16 @@ Download the zip, then give an assistant that can work with files on your PC thi
 
 ## Performance
 
-Clouds on minus clouds off, per rendered frame, one spot near Trosky at 13 h (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental, game 1.5.6), measured with 1.1.3.
+Clouds on minus clouds off, per rendered frame, one spot near Trosky at 13 h (RTX 5070 Ti, 2560 × 1440, DLSS upscaling, Volumetric Effects on Experimental, game 1.5.6), measured with the shader of 1.2.1.
 
 |  | Vanilla | MoodyClouds | Extra |
 |---|---|---|---|
-| Cloudy, tree line and sky | 1.3 ms | 6.3 ms | **+4.9 ms** |
-| Cloudy, looking up | 1.2 ms | 4.9 ms | **+3.7 ms** |
-| Storm, tree line and sky | 1.3 ms | 5.1 ms | **+3.8 ms** |
-| Storm, looking up | 1.2 ms | 3.4 ms | **+2.2 ms** |
+| Cloudy, tree line and sky | 1.2 ms | 4.7 ms | **+3.5 ms** |
+| Cloudy, looking up | 1.2 ms | 3.5 ms | **+2.3 ms** |
+| Storm, tree line and sky | 1.1 ms | 3.7 ms | **+2.7 ms** |
+| Storm, looking up | 1.2 ms | 2.6 ms | **+1.5 ms** |
 
-The torn storm clouds of 1.2.0 came out up to 0.6 ms higher in a test build, also in views without them, so most of that is the difference between two game launches (up to about 1.5 ms). The other changes of 1.2.0 are not measured. Older versions of this page showed lower numbers from another state of the game; they do not compare with this table.
+1.2.0 took 6.7, 4.5, 5.4 and 3.7 ms in the same four views on the same day. Two launches of the game can differ by up to about 1.5 ms.
 
 ## The Moody family
 
