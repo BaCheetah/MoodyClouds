@@ -131,11 +131,8 @@ class ShaderMod:
             sys.exit('%s of your game differs from the version %s was made for (game patch?).\n'
                      'Hunks whose spot changed: %s (see CLAUDE.md, "After a game patch").'
                      % (fname, self.name, ', '.join(moved) or 'none'))
-        # format 1 (until 2026-12): ops relative to the first line starting with 'anchor'
-        base = next(i for i, l in enumerate(lines) if l.startswith(patch['anchor'])) if 'anchor' in patch else 0
         for op in sorted(patch['ops'], key=lambda o: o['at'], reverse=True):   # back to front keeps indices valid
-            at = base + op['at']
-            lines[at:at + op['remove']] = op['insert']
+            lines[op['at']:op['at'] + op['remove']] = op['insert']
         return nl.join(lines).encode('utf-8')
 
     def vanilla_cfx(self, game):

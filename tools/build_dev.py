@@ -21,11 +21,5 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
 
-MOD = build.MOD
-ROOT = build.ROOT
-CFI, CFIB, DEFINE, DEV_ONLY = MOD.cfi, MOD.cfib, MOD.define, MOD.dev_only
-split_tuning, merge_tuning, read_values, adopt = MOD.split_tuning, MOD.merge_tuning, MOD.read_values, MOD.adopt
-clear_user_cache = MOD.clear_user_cache
-
 if __name__ == '__main__':
-    MOD.main_dev(__doc__)
+    build.MOD.main_dev(__doc__)

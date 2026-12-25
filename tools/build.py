@@ -45,10 +45,5 @@ MOD = shader.ShaderMod(ROOT, 'MoodyClouds', 'MC',
                            'MC_OPT_REUSE_DENSITY': '1', 'MC_OPT_TURB_SKIP': '1', 'MC_OPT_SUN_SAT': '1',
                            'MC_OPT_SHADOWGEN_DEDUP': '1', 'MC_OPT_EXP_OCT': '1'}})
 
-# names the other tools (build_dev.py, pakcfg.py) use
-CFX, CFXB, PKG, DIST, WORK, PAK_NAME = MOD.cfx, MOD.cfxb, MOD.pkg, MOD.dist, MOD.work, MOD.pak_name
-read_pak, game_running = shader.read_pak, shader.game_running
-apply_patch, vanilla_cfx, modded_cfx, compile_cfxb = MOD.apply_patch, MOD.vanilla_cfx, MOD.modded_cfx, MOD.compile_cfxb
-
 if __name__ == '__main__':
     MOD.main_build(__doc__)

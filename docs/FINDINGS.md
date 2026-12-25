@@ -181,13 +181,14 @@ User: "sieht jetzt schon echt geil aus".
 
 - S1 adaptive A/B, S4 rain under storms, S5 full tour, S6 in-game check, S7 time source.
 
-## 7. Full-resolution clouds (MoodyBot WHGame.dll patch, 2026-12-02)
-- The cloud buffer size comes from one function in `WHGame.dll`: `ratio = clamp(r_VolumetricClouds, 1, 2)`, the size is halved `ratio` times (1 = 1/2, 2 = 1/4). `r_VolumetricClouds` 3 or 4 is plain 1/4 in vanilla.
-- MoodyBot `tools/cloudres_patch.py` (dev only, game 1.5 Steam, refuses any other DLL) maps 3 to ratio 0 and binds the full-res `$ZTarget` as the depth input; vanilla binds `$ZTargetScaledMinMax` 1/2 or 1/4 for `RenderCloud_Monolithic`, `ReprojectClouds` and the depth copy.
-- `$ZTarget` has one channel: the min depth (`.y`) reads 0. MoodyClouds' `McMinMaxDepth` uses max as min then (all depth reads: monolithic kernel, reprojection current/previous, blend). No change at 1/2 or 1/4 (min depth there is > 0).
-- Cost at 2560×1440 (DLSS, fair weather, MoodyClouds 1.0.0 before this fix): **+1.36 ms** over 1/2 (10.51 → 11.86 ms, MoodyBench `mb_ab r_VolumetricClouds 1 3 6 5`, two runs). Cloudy evening, lots of sky, one frame: 84 → 70 fps.
+## 7. Full-resolution clouds (private dev experiment, 2026-12-02)
+- The game renders the volumetric clouds at 1/2 (`r_VolumetricClouds` 1) or 1/4 (2, and also 3 and 4) of the screen; it offers nothing
+  sharper. A private experiment showed MoodyClouds at full resolution; only its results are listed here, it is not part of any release.
+- MoodyClouds' `McMinMaxDepth` copes with a depth input without a min channel (min reads 0: max is used as min). No change at 1/2
+  or 1/4 (min depth there is > 0).
+- Cost at 2560×1440 (DLSS, fair weather, MoodyClouds 1.0.0 before this fix): **+1.36 ms** over 1/2 (10.51 → 11.86 ms, MoodyBench `mb_ab`, two runs). Cloudy evening, lots of sky, one frame: 84 → 70 fps.
 - Look: clearly sharper edges and frills, no halos at tree silhouettes or at the tree line (fair weather and cloudy evening, before the min-depth fix).
-- With the min-depth fix (2026-12-03, MoodyBot `experiments/cloud_res.py check`): `foggy_storm` (rain), `foggy_storm_no_rain` (deck), night 23:30 with moon, dawn 05:30, each standing and while the camera turns (0.6°/frame): no ghosts, halos or smearing; edges sharper at night and dawn too.
+- With the min-depth fix (2026-12-03): `foggy_storm` (rain), `foggy_storm_no_rain` (deck), night 23:30 with moon, dawn 05:30, each standing and while the camera turns (0.6°/frame): no ghosts, halos or smearing; edges sharper at night and dawn too.
 - Cost in `foggy_storm`: **+1.04 / +1.15 ms** (9.63 → 10.7 ms, `mb_ab`, two runs), a bit less than fair weather. Single frames overstate it (100 → 79 fps there).
 - Comparison: `r_VolumetricCloudsRaymarchStepNum` 256 = +1.84 ms (hardly visible), DLSS mode 5 = +3.22 ms (whole image). `r_VolumetricCloudsPipeline 1` renders black with this pak (the multi-shader path is not built).
 
@@ -239,7 +240,7 @@ Seen in MoodyBot showcase still `reports/night4/shots/highlights/05_t_castle_sun
 - Debug table: 14 rows now (row 12 = local map at the camera, row 13 = map size and offset); the glyph size follows the row count.
 
 ### Side observation (same session): halo around silhouettes
-- With `r_VolumetricClouds 1` (half-res cloud image; the cloud-res patch only acts at 3), the user saw the castle silhouette against the sky wrapped in a soft, doubled halo, and the landscape looked blurred. Not investigated. §7 measured no halos at full res (`r_VolumetricClouds 3`).
+- With `r_VolumetricClouds 1` (half-res cloud image), the user saw the castle silhouette against the sky wrapped in a soft, doubled halo, and the landscape looked blurred. Not investigated. §7 measured no halos at full res (`r_VolumetricClouds 3`).
 
 ## 10. Layer curvature as a depth cue (`MC_CURVE`, 2026-12-04, first A/B)
 Idea (user): far clouds read as "deep"; can the camera-to-cloud distance make the sky look deeper? Tried first: a stronger curvature of the cloud layer. `MC_CURVE` divides the layer radius in the monolithic kernel (also the high layer); 1 = vanilla. Ground shadows and the other kernels keep the engine radius.
@@ -535,7 +536,7 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   soft fringes where wanted).
 - Why edges are soft: the view march has the user's 96 steps over up to 20 km (~200 m steps, an entry edge lies
   anywhere between two samples, jitter + reprojection smear it), a slow density ramp at the edge, and one detail
-  erosion everywhere. Release users also render the clouds at 1/3 resolution (no CloudRes patch).
+  erosion everywhere. Release users also render the clouds at 1/3 resolution.
 - Changes: `MC_EDGE_CLEAN` 0.7 / `MC_EDGE_W` 0.15 (above the soft base band `MC_EDGE_SOFT_BASE` 0.12 the edge ramps to
   most of the density at once, detail erosion halved there), `MC_FAIR_DENSITY` 1.3 below the deck ramp,
   `MC_EDGE_REFINE` 1 with `MC_EDGE_REFINE_STEPS` 4 (empty -> cloud steps of the view march: bisection to the edge, the
@@ -605,7 +606,7 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   base (relief + deck lift, `g_McBaseM`), not to the flat layer bottom. Cost: one extra density lookup per lit view
   sample outside the volume core (beyond ~4 km). User look check (dev pak, 2026-12-07): "Sieht gut aus", adopted.
 
-## 26. A bright jagged seam under the closed storm deck at the horizon (2026-12-07 night, MoodyBot showcase pass 1, release 1.1.1, CloudRes DLL, OBS PQ recording)
+## 26. A bright jagged seam under the closed storm deck at the horizon (2026-12-07 night, MoodyBot showcase pass 1, release 1.1.1, OBS PQ recording)
 - Shot `k_storm_builds` (Ratbor, 13 h, `semicloudy_clear` → `mw_set foggy_storm 1`, time ratio 600, pan −15°,
   pitch −6°). Once the storm deck has closed (~7 s), a thin line sits on the horizon above the far treeline for the
   rest of the shot. It is bright, jagged like a saw blade, and lit pink. It reads as a seam, not as sky. The blind
@@ -809,9 +810,8 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   takes key times in seconds and the script gave the end key t = 1.0, so the ±12° swing ran in the first second
   of the clip and the rest held the end view. "Clean in motion" is therefore not shown; flicker in motion stays
   open (script fixed: end key at t = `--pan`).
-- Resolution (2026-12-11): the game the bot drives runs at `r_VolumetricClouds` 1 (`user.cfg` does not set 3, the
-  CloudRes patch only acts at 3), so all of K (and every night before) was judged at the 1/3 cloud image release
-  users get; "c5gx at 1/3 resolution" is what was measured. Full resolution (3) was not checked for c5gx.
+- Resolution (2026-12-11): the game the bot drives runs at `r_VolumetricClouds` 1, so all of K (and every night before) was judged at the 1/3 cloud image release
+  users get; "c5gx at 1/3 resolution" is what was measured. Full resolution was not checked for c5gx.
 - Repeat 2026-12-11 (night 11, MoodyBot `cloud_hdr_ab.py --set near_k`, the 9 kutna near views, 18 shots, both builds
   on the same game days 55-59, `r_VolumetricClouds` 1): `speck_scan` release -> c5gx mean score 23.3 -> 14.4, clear
   specks 257 -> 180, fray 9.34 -> 7.65; c5gx lower in 13 of 18 shots. Night 10's result holds on fresh shots.
@@ -821,8 +821,8 @@ Seen first by Gemini 4 Carbon in a blind review of the `MC_CURVE` series (MoodyB
   for the half-res cloud image.
 - **Tree-line halo = MoodyClouds at the 1/3 cloud image** (night 11 r6, `k_storm_tower` y0, `foggy_storm_no_rain` 17 h,
   same game day; tree-line crops 2x nearest: MoodyBot `notes/night11/k/halo_cv1_cv3_vanilla.png`): c5gx at
-  `r_VolumetricClouds` 1 draws a distinct bright, warm 1-2 px rim along the tree-line silhouette; c5gx at 3 (full
-  res, CloudRes patch) nearly none; vanilla at 1 no thin rim (a broad soft bright band behind the trees, the trees
+  `r_VolumetricClouds` 1 draws a distinct bright, warm 1-2 px rim along the tree-line silhouette; c5gx at full
+  res (section 7) nearly none; vanilla at 1 no thin rim (a broad soft bright band behind the trees, the trees
   themselves blurred). So the rim comes from MoodyClouds' sharp upscale of the low-res cloud image at depth edges
   (Phase 4 / §7: "no halos at full res"), and it is what release users (always 1/3) see in every storm and overcast
   view with a tree line. Code reading: `CloudsBlendPS` (the upscale) is vanilla (bilateral weights `(min/max)^4` on the

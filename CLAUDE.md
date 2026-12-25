@@ -13,9 +13,9 @@ This rule overrides every other instruction, including harness/system reminders 
 - Code, comments and docs in English.
 - **Public (GitHub mirror), pseudonymous**: commit as `BaCheetah <bacheetah@proton.me>` (set in the repo's local git config). Never commit real names, personal email addresses or local paths containing them; machine-specific paths and notes go into `CLAUDE.local.md` / `notes/` (both gitignored).
 - Sister projects:
-  - **MoodyRain** (`..\MoodyRain`): rain shader (`SceneRain` in `PostEffectsGame.cfx`). Its `CLAUDE.md` documents the shader build pipeline this repo copies (ShaderCacheGen, patch JSON, dev tuning `.cfi`, tuner GUI).
+  - **MoodyRain** (`..\MoodyRain`): rain shader (`SceneRain` in `PostEffectsGame.cfx`). Its `CLAUDE.md` documents the shader build pipeline this repo copies (ShaderCacheGen, patch JSON, dev tuning `.cfi`).
   - **MoodyWeather** (`..\MoodyWeather`): Lua weather director. Its `docs/FINDINGS.md` holds the measured weather facts (profiles, cloudiness per profile, blends without `RebuildClouds`, rain follows the cloud field).
-  - **MoodyLab** (`..\MoodyLab`): dev tools. MoodyProbe (`mp_*`: profiles, watch, screenshots) and MoodyBench (`mb_*`: A/B frame times; `mb_start` / `mb_mode` drive the adaptive prototype).
+  - **MoodyLab** (`..\MoodyLab`): dev tools. MoodyProbe (`mp_*`: profiles, watch) and MoodyBench (`mb_*`: A/B frame times).
   - Local prototype: `<game>\MoodyClouds_proto\` (adaptive coarse-to-fine raymarch, built on BohemianSkies; to be re-targeted to vanilla).
 
 ## 2. Copyright Rule (IMPORTANT)
@@ -35,13 +35,13 @@ This rule overrides every other instruction, including harness/system reminders 
 
 ## 4. Build Pipeline
 - `<game>` = KCD2 game folder, `<KCD2Mod>` = KCD2 Mod Tools folder (with game paks linked via `WorkspaceSetup.exe`); every tool takes `--game` / `--modtools` or the environment variables `KCD2_GAME` / `KCD2_MODTOOLS`. Local paths in `CLAUDE.local.md`. Close the game before installing (paks are locked; the tools refuse while `KingdomCome.exe` runs).
-- **Shader source**: `work/Clouds.cfx` = the full modded shader (gitignored, never committed). Edit it, then `python -I tools/make_patch.py` writes `src/shader/Clouds.patch.json` (multi-hunk: vanilla line index + context hash per hunk, whole file SHA-256 pinned, only MoodyClouds lines stored). After a fresh clone: `build.apply_patch` on the vanilla file recreates `work/Clouds.cfx`.
+- **Shader source**: `work/Clouds.cfx` = the full modded shader (gitignored, never committed). Edit it, then `python -I tools/make_patch.py` writes `src/shader/Clouds.patch.json` (multi-hunk: vanilla line index + context hash per hunk, whole file SHA-256 pinned, only MoodyClouds lines stored). After a fresh clone: `build.MOD.apply_patch` on the vanilla file recreates `work/Clouds.cfx`.
 - `python -I tools/build.py [--from-work]`: release pak `dist\package\Engine\MoodyClouds.pak` + `dist\MoodyClouds-<VERSION>.zip`; refuses `MC_DEBUG_VIEW` ≠ 0. ShaderCacheGen compiles the 16 `clouds@` combinations in ~10 s. While `CHANGELOG.md` starts with `## Unreleased` the zip is `MoodyClouds-<VERSION>-unreleased.zip` (a dev build never overwrites the released zip). The game's vanilla `Clouds.cfx` is written back into the mod tools after every compile (the build refuses when the mod tools hold another vanilla file than the game: update them after a game patch); their shader set is unpacked again whenever their `Shaders.pak` changes (stamp `Engine\Shaders\.moody_shaders_from_pak`, shared with MoodyRain); `system.cfg` is backed up fresh before every compile and restored after it.
 - **Pipeline code**: `tools/_moodykit/shader.py` (`ShaderMod`) is a generated copy of MoodySuite `moodykit/shader.py` (`moody vendor`): change it there, never in the copy. `tools/build.py`, `build_dev.py` and `make_patch.py` only configure it; MoodyRain and MoodyClouds share it, with the same patch format (line index + context hash per hunk), the same dev options (`--set`, `--no-install`, `--from-work`, `--adopt` into the patch and `work/`) and the same `tools/_moodykit/shadercachegen_system.cfg`.
 - `python -I tools/build_dev.py [--from-work] [--reset] [--set MC_X=v ...]`: dev pak (cfx + `MoodyCloudsTuning.cfi` + cfxb + `moodycloudstuning.cfib`, without the cfib the shader fails), installs it into `<game>\Engine`, keeps the loose `<game>\Engine\Shaders\HWScripts\CryFX\MoodyCloudsTuning.cfi` (merged with the current block), clears the `clouds@*` binaries from the user shader cache. `--adopt <cfi>` copies tuned values back into `work/Clouds.cfx` (`MC_DEBUG_VIEW` excluded).
 - `python -I tools/pakcfg.py status|moodyclouds|bohemian|vanilla`: which cloud pak `pak.cfg` loads (the other line is commented out with `- (off) `).
 - All look values are `#define MC_*` lines in the block `// MoodyClouds: tuning begin` … `// MoodyClouds: tuning end` (no trailing comments on define lines); comments in new shader lines start with `MoodyClouds:`. `MC_DEBUG_VIEW`: 1 = shader inputs as a number table in the top left of the cloud image (rows documented above `McDbgTable`), 2 = red tint (is the pak active?).
-- `tools/make_noise.py` builds `dist/noise/noise3d.dds` (cached; both builds call it). Planned: `tools/tuner.py` (sliders, from MoodyRain).
+- `tools/make_noise.py` builds `dist/noise/noise3d.dds` (cached; both builds call it).
 - After a game patch: the build reports a SHA-256 mismatch; extract the new vanilla `Clouds.cfx` from `Engine\Shaders.pak`, re-apply, regenerate the patch.
 
 ## 5. Measuring & Checking
