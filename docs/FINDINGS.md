@@ -1346,4 +1346,58 @@ build = 1.2.0 (`f8eaac89`), `r_VolumetricClouds` 1, Kuttenberg pool save; contac
   compiled cache differs in 9 stamp bytes. Only the main file; Lite is measured (§45) but has no page text yet.
 - The page now shows the costs of §45 (shader of 1.2.1) instead of those of 1.1.3: +3.5 ms over vanilla on a cloudy day instead of +4.9 ms. New line on the cloud
   resolution of the *Volumetric Effects* levels (§48).
-- Not known: whether 1.2.1 removes the black dots of §43. It is the shader of test A there; only the reporter's card can tell.
+- Open at the release: whether 1.2.1 removes the black dots of §43 (it is the shader of test A there). Answer: §51.
+
+## 50. Crisper clouds at a quarter of the resolution (2026-12-25 04:45-, night 18 Q, MoodyBot `notes/night18/`, work copy only, nothing in the patch)
+- At `r_VolumetricClouds` 2 the cloud image is 427x240 for a 1707x960 render (854x480 at 1; dev view 1). `vc.cloudGenParams.w` ("upsampling scale" in the vanilla source) reads
+  0 in both; the ratio is `vc.fullScreenSize.x * vc.screenSize.z` (4.0 / 2.0). `r_VolumetricCloudsRaymarchStepNum` 100 still arrives as 96.
+- The blend pass scales the image up with four bilinear taps: that is the blur the players see.
+- New switches in `work/Clouds.cfx`, all without effect at half resolution: `MC_Q_UP` (4x4 cubic instead of bilinear for open sky, held within the four texels around the pixel + `MC_Q_RING`;
+  from 2 on an edge-directed filter after FSR 1), `MC_Q_HIST` (cubic read of the history), `MC_Q_EDGE`, `MC_Q_DETAIL` (factors for the march). Pixels with a tree in the 4x4 texels
+  keep the old path. Dev: `MC_Q_DIAL` takes the variant from the millimetre digit of the camera height, so a free camera shows every variant on one sky.
+- First round, 6 skies, lossless OBS shots, edge sharpness / high-pass energy against the quarter picture right before and after: **half resolution 1.05 / 1.07**; cubic 0.5 1.01, 0.75 1.07,
+  **cubic 1 1.33 / 1.17**; edge x0.5 0.99, detail x0.5 1.00, x1.6 1.02 (the march alone does nothing visible); cubic 1 + edge 0.4 + detail 0.6 **1.36 / 1.21**. No rims at tree lines.
+  Cubic 1 leaves a fine staircase on slanted edges at 3x zoom: hence the edge-directed filter (second round).
+- Second round (05:34-05:55): **`MC_Q_HIST` freezes the clouds** (mean change between start pictures 4 s apart 0.07 instead of 2.6-4.8; why is open): dropped. It makes a test bench,
+  though: every upscale variant on exactly the same cloud. There: cubic 1 1.15 / 1.26, cubic 0.85 1.08 / 1.19, **edge-directed 1.30 / 1.53** with smooth slanted edges, but with a
+  dotted dark blue seam in the sky along the edge (overshoot, `MC_Q_RING` 0.15). Third round: no overshoot.
+- Third round (06:06-06:22, the frozen picture as test pattern, 6 views; edge high pass against bilinear / share of edge pixels brighter or darker than everything within 3 px):
+  cubic 1 without overshoot 1.22 / 1.3 %, edge-directed without overshoot 1.37 / 1.0 %, **the same with more smoothing along the edge (`MC_Q_ALONG` 0.7) 1.30 / 0.5 %**, with a range from
+  all 16 texels 1.24 / 0.3 %. ~~Candidate~~ `MC_Q_UP` 2, `MC_Q_RING` 0, `MC_Q_ALONG` 0.7: slanted edges smooth, no seam **on the frozen picture; it does nothing on live clouds, see the fourth round**.
+  (The "frozen" cloud image turned out to be an old view through a window: with the cubic read the history is never replaced. Never use `MC_Q_HIST`.)
+- Vanilla for comparison (8 skies): half against quarter 0.94 / 1.02, soft at both; MoodyClouds at a quarter is crisper than vanilla at half.
+- **Fourth round, live clouds, 8 skies (08:50-09:05): without overshoot no variant does anything** (edge sharpness / high-pass energy: cubic 1 1.00 / 1.00, edge-directed 1.00 / 1.00, wide range 1.00 / 1.00;
+  half resolution 1.04 / 1.08, one sky 1.39). Why: the edges in the quarter image itself are soft, a ramp over several texels, and any filter that stays inside the range of the texels draws
+  the same ramp as the bilinear one. The frozen test picture had hard texel edges, so it flattered the filters. **The gain of the first round (cubic 1.31 / 1.13, `MC_Q_RING` 0.15) was the
+  overshoot**, i.e. sharpening with a faint rim. Lesson: judge an upscale on live clouds, never on the frozen picture.
+
+## 51. The black dots on AMD are gone with 1.2.1 (2026-12-25, Nexus reply of the reporter)
+- "You fixed it! No dots anymore!" Same reporter as in §43 (RX 9070 XT). So `MC_EDGE_REFINE` 2 alone is enough; tests B to D are not needed for this.
+- What it shows: the dots hung on the exact edge refinement (`MC_EDGE_REFINE` 1, second density lookup and light march) together with the rest of 1.2.0. 1.1.3 had the same
+  refinement and no dots, so neither part alone explains them. It fits the driver hypothesis of §43 (very large shader) but does not prove it. One card, one player.
+- For later builds: keep `MC_EDGE_REFINE` 2. DXIL with fog + volumetric fog was 65964 bytes / 244 branches with dots (1.2.0), 45460 / 150 without (1.2.1), but also 65572 / 235
+  without (1.1.3): size alone is no safe limit. A build that grows back towards 1.2.0 needs a test on an AMD card before its release.
+
+## 52. "The veil gets darker the higher I look" is the eye adaptation, not the clouds (2026-12-25 15:20, user report, two F10 shots, HDR files measured offline)
+- Shots 9.5 s apart from one spot in Kuttenberg, `cloudy_no_rain_C` 11.7 h, camera pitch 33° and 77°, same yaw. MoodyClouds pak `f664f859`, `r_HDREyeAdaptationMode` 1.
+- The veil is the high layer (`McHighLayer`: cirrus / cirrocumulus), not virga: virga runs only in storms (`mcStorm` > 0; 0 on 2000 m thick layers, §30).
+- Every pixel mapped to its world direction, then the same direction compared in both shots. Clear sky with veil, 83000 px at 1280x720: **the 77° shot shows
+  0.595 of the nits of the 33° shot (p10 / p90 0.584 / 0.636), and the same factor at every elevation from 44° to 64°** (0.607 to 0.594). Within one shot the sky does not get darker upwards
+  (33° shot: 159 nits at 42-50°, 191 at 50-66°).
+- A wooden gable in both shots, which no cloud shader touches, drops too: 7.1 -> 3.1 nits (0.44) away from the sky. Next to the bright roof edge it does not (0.91 to 1.25): glow of the
+  sky behind it, stronger with the sky filling the picture.
+- So the whole picture gets darker as bright sky and clouds fill the view. The blue drops most (R 0.67, G 0.60, B 0.52), which also turns the sky from blue to grey-teal: the "darker" look is
+  partly a loss of colour.
+- `McHighLayer` has no term that depends on where the camera points, only on the ray direction. `MC_HIGH_BRIGHT` would be the wrong knob: it would lift the veil at every pitch.
+- Levers in the game: `wh_r_ExposureBias` shifts everything, `r_HDREyeAdaptationSpeed` only the speed; no cvar for an upper limit was found in the DLL (only `wh_e_HDREyeAdaptationEVMin`).
+  The shader clamps the EV (`imageLib.cfi`, `ComputeExposure`), so a limit would be a post-process shader patch.
+- Best place for a limit (read in the vanilla source, not built): the first metering pass, `HDRPostProcess.cfx` `HDRSampleLumInitialPS`. It divides luminance by the GBuffer albedo and counts the sky as
+  albedo 0.2 everywhere in the picture (no centre weight, it is commented out). A higher value there darkens less, but also lifts every flat outdoor view with sky in it; so it would have to rise only
+  with the camera pitch or the share of sky. All users of the exposure read this one 1x1 result. MoodyRain does too, but its drops are a fixed share of that
+  illuminance (`MR_LIGHT_MODE` 1, `MR_ADD_UNIT` 1), so they should keep their brightness on screen (from the code, not seen in game). Test planned: MoodyBot night 19, block E.
+  Only one pak can own `HDRPostProcess.cfx`: MoodyLUT's shader step (its PLAN, phase 4) and the lit storm clouds (§6) want the same file.
+- **MoodyLight checked, not involved**: its engine pak is off (`kcd.log`: only MoodyRain and MoodyClouds are opened). Its Lua mod 0.2.0 sets four cvars and no exposure value:
+  `e_svoTI_PropagationBooster` 1.2, `wh_e_ReflexLightDiffuseMultiplier` x2, `r_3PLAverageIlluminanceAttenuationMin` 0.01 (all three everywhere, so the same in both shots) and
+  `e_svoTI_SSAOAmount` x0.8 inside rooms only. Inside / outside comes from rays around the camera position, not from the view direction; last change "outside" 27 s before the first shot.
+  No installed mod under `Mods/` names an exposure cvar or profile variable (136 paks searched; 4 text paks not readable), `user.cfg` neither.
+- Not checked: how strong the same drop is with vanilla clouds. Brighter clouds could make it stronger.
