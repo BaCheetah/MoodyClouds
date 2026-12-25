@@ -2,6 +2,7 @@
 
 ## 1.2.1
 - **Same Clouds, Less GPU Time**: the clouds cost 1.0 to 1.9 ms less per frame, 23 to 31 % of their total (RTX 5070 Ti, 2560x1440). On a cloudy day they now take 4.7 ms instead of 6.7 ms. The search for the exact cloud edge stays, only the lighting of the thin piece in front of it is simpler. In blind picture comparisons it could not be told from 1.2.0.
+- **No More Black Dots on AMD**: 1.2.0 could show small flickering black dots in the clouds on AMD cards. The simpler shader of this version fixes that, confirmed by a player with an RX 9070 XT.
 
 ## 1.2.0
 - **Torn Clouds Below the Storm**: ragged dark fragments drift below the base of storm decks, faster than the deck itself, so a storm hangs low and heavy instead of reading as one flat grey sheet. In low sun they catch the light.
