@@ -1400,4 +1400,35 @@ build = 1.2.0 (`f8eaac89`), `r_VolumetricClouds` 1, Kuttenberg pool save; contac
   `e_svoTI_PropagationBooster` 1.2, `wh_e_ReflexLightDiffuseMultiplier` x2, `r_3PLAverageIlluminanceAttenuationMin` 0.01 (all three everywhere, so the same in both shots) and
   `e_svoTI_SSAOAmount` x0.8 inside rooms only. Inside / outside comes from rays around the camera position, not from the view direction; last change "outside" 27 s before the first shot.
   No installed mod under `Mods/` names an exposure cvar or profile variable (136 paks searched; 4 text paks not readable), `user.cfg` neither.
-- Not checked: how strong the same drop is with vanilla clouds. Brighter clouds could make it stronger.
+- How strong the same drop is with vanilla clouds: §53.
+- **Another mod for the same symptom** (Nexus 4238 "Limited Eye Adaptation" 1.5.3, code read 2026-12-25, not run): Lua, no shader. On its hotkey it sets `r_HDREyeAdaptationSpeed` and
+  `r_HDRRangeAdaptationSpeed` to 0 between 8:00 and 20:30 and raises `wh_e_HDREyeAdaptationEVMin` to 11.25. Speed 0 stops the adaptation (`HDRCalculateAdaptedLumPS`: previous + difference x factor), so
+  the exposure stays at the value of that moment, whatever comes next: rooms, storms, the evening. It has no check for rooms. A limit for looking up only still needs the metering pass.
+  Its "vanilla" value for `wh_e_HDREyeAdaptationEVMin` is 6.5, set at every start, also while switched off; the game's own is 0 = disabled (MoodyBot night 18, `start_values.json`). Effect of 6.5 not measured.
+
+## 53. Looking up with our clouds, with the game's, and a first cure (2026-12-26 04:17-09:00, night 19 E, MoodyBot `experiments/sky_pitch.py`)
+Same sky directions in nits at five camera pitches, up and down again, from the place of §52 (Kuttenberg, 11.7 h, `cloudy_no_rain_C`, 20 s per pitch, one PQ recording), pitch 0 = 1. **Only rows with the same sky may be compared**:
+right after a launch the place has a closed grey deck, five minutes later broken bright cumulus (checked on the pictures).
+
+| sky | build | 15 | 33 | 55 | 77 | 55 | 33 | 15 | 0 | 33 -> 77 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| grey deck | the game's clouds (our pak out) | 0.96 | 0.82 | 0.64 | 0.56 | 0.63 | 0.82 | 1.03 | 1.14 | 0.68 |
+| grey deck | ours, control build | 0.98 | 0.77 | 0.60 | 0.52 | 0.59 | 0.81 | 1.07 | 1.21 | 0.68 |
+| grey deck | ours + cure (twice) | 0.96, 0.97 | 0.75, 0.76 | 0.69, 0.70 | 0.70, 0.70 | 0.68, 0.69 | 0.78, 0.79 | 1.03, 1.05 | 1.17, 1.18 | **0.93, 0.92** |
+| cumulus | ours, control build | 0.84 | 0.64 | 0.42 | 0.34 | 0.41 | 0.60 | 0.81 | 0.82 | 0.53 |
+| cumulus | ours + cure | 0.83 | 0.64 | 0.50 | 0.48 | 0.50 | 0.60 | 0.81 | 0.83 | **0.75** |
+| other cumulus | ours 1.2.1 as installed | 0.90 | 0.71 | 0.50 | 0.41 | 0.50 | 0.69 | 0.90 | 1.01 | 0.58 |
+| other cumulus | ours, both adaptation speeds 0 | 1.03 | 1.04 | 1.04 | 1.04 | 1.04 | 1.04 | 1.02 | 0.98 | 1.00 |
+| none, `cloudless_sunny` | the game's clouds | 1.01 | 1.01 | 1.01 | 1.01 | 1.01 | 1.01 | 1.01 | 1.00 | 1.00 |
+
+- **Proven: it is the eye adaptation, all of it.** Frozen, the sky keeps its nits at every pitch. The method gives 0.595 for the user's own pair of §52.
+- **Our clouds are not at fault**: under the same deck the game's own clouds dim just as much (0.68 and 0.68). Bright cumulus dim more than a grey deck.
+- **A cloudless sky does not dim at all**: the exposure stands at its limit there from the start.
+- **A cure by shader works in a prototype** (never released, MoodyBot `notes/night19/skyexp`, pak `e04`): the metering pass counts the sky as albedo 0.2; it now counts it as up to 0.4 the more of the picture is sky (0.2 up to half the
+  picture, smooth from there on). At 77 degrees the sky is x1.35-1.41 brighter than without it, at 0-33 degrees it is the same picture.
+- **Other weather and hours** (camera up 45-70 degrees, cure against control, houses in the picture as the measure because the clouds differed): noon with the sun in view x0.95, cumulus at 70 degrees x1.05, storm with rain x1.04, dawn x1.04,
+  dusk x1.33, moon night x1.05, cloudy night x1.31. So there it does nothing or a little, nothing gets burnt out (share above 500 nits not higher). Level views of a meadow and of fields x1.00.
+- **Traps**: the pass gets no per-view constants. A build that reads `CV_CameraFrontVector` compiles, but the metering then does not run at all and the exposure stands still, which looks like a perfect cure
+  (control and full dial both 1.03-1.07). So the share of sky is counted on a 10 x 6 grid in the GBuffer. And a first comparison (0.93 against 0.60) was wrong because the skies differed: a control build under the same sky belongs into every run.
+- **User in the game (2026-12-26, compare tour, grey sky at noon and dusk): no change seen while looking up, exactly as wanted.** It goes into MoodyLight 0.3, not into this mod.
+- Not measured: a slow pan (pumping; the user saw none), drops of MoodyRain at a steep pitch, tree crowns (the place did not answer the bridge). No live switch is possible in this pass, so a compare tour needs one start per version.
